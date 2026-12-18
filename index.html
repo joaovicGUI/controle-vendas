@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Vendas</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Controle de Vendas</h1>
+        <div id="clients-section">
+            <h2>Clientes</h2>
+            <button id="add-client-btn">+ Novo Cliente</button>
+            <div id="clients-list"></div>
+        </div>
+        <div id="sales-section">
+            <h2>Vendas</h2>
+            <button id="add-sale-btn">+ Nova Venda</button>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">Todas</button>
+                <button class="filter-btn" data-filter="pending">Pendentes</button>
+                <button class="filter-btn" data-filter="paid">Pagas</button>
+            </div>
+            <div id="sales-list"></div>
+        </div>
+        <div id="reports-section">
+            <h2>Relatórios</h2>
+            <p id="pending-total">Total a Receber: R$ 0.00</p>
+            <p id="paid-total">Total Recebido: R$ 0.00</p>
+            <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
+        </div>
+    </div>
+
+    <!-- Modal para Cliente (Novo/Editar) -->
+    <div id="client-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="client-modal-title">Novo Cliente</h3>
+            <form id="client-form">
+                <input type="hidden" id="client-id">
+                <div class="form-group">
+                    <label for="client-name">Nome:</label>
+                    <input type="text" id="client-name" required placeholder="Nome do cliente">
+                </div>
+                <div class="form-group">
+                    <label for="client-phone">Telefone (opcional):</label>
+                    <input type="text" id="client-phone" placeholder="(11) 99999-8888">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeClientModal()">Cancelar</button>
+                    <button type="button" class="btn-delete" id="client-delete-btn" style="display: none;">🗑️ Excluir</button>
+                    <button type="submit" class="btn-submit">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para Venda (Nova/Editar) -->
+    <div id="sale-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="sale-modal-title">Nova Venda</h3>
+            <form id="sale-form">
+                <input type="hidden" id="sale-id">
+                <div class="form-group">
+                    <label for="client-select">Cliente:</label>
+                    <select id="client-select" required>
+                        <option value="">Selecione um cliente</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="sale-amount">Valor (R$):</label>
+                    <input type="number" id="sale-amount" step="0.01" min="0.01" required placeholder="Ex: 150.00">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closeSaleModal()">Cancelar</button>
+                    <button type="button" class="btn-delete" id="sale-delete-btn" style="display: none;">🗑️ Excluir</button>
+                    <button type="submit" class="btn-submit">Salvar Venda</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal para registrar pagamento parcial -->
+    <div id="payment-modal" class="modal">
+        <div class="modal-content">
+            <h3>Registrar Pagamento</h3>
+            <form id="payment-form">
+                <input type="hidden" id="payment-sale-index">
+                <p id="payment-client"></p>
+                <p id="payment-remaining" style="color: #e74c3c; font-weight: 600; margin-bottom: 15px;"></p>
+                <div class="form-group">
+                    <label for="payment-amount">Valor do Pagamento (R$):</label>
+                    <input type="number" id="payment-amount" step="0.01" min="0.01" required placeholder="Ex: 50.00">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" onclick="closePaymentModal()">Cancelar</button>
+                    <button type="submit" class="btn-submit">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
