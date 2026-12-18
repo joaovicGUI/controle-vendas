@@ -1,8 +1,57 @@
 // app.js
-let currentFilter = 'all'; // 'all', 'pending', 'paid'
+let currentFilter = 'all'; // 'all', 'pending', 'paid', 'preorder'
 
+// IDs das vendas cuja lista de pagamentos está aberta (para não fechar ao redesenhar a tela)
+const openPaymentDetails = new Set();
+
+const PAYMENT_METHODS = {
+  pix: 'PIX',
+  cash: 'Dinheiro',
+  debit: 'Cartão de débito',
+  credit: 'Cartão de crédito',
+  transfer: 'Transferência',
+  other: 'Outro',
+  unknown: 'Não informado' // pagamentos registrados antes de existir a forma de pagamento
+};
+const DEFAULT_PAYMENT_METHOD = 'pix';
+
+// ===== UTILITÁRIOS =====
 function generateId() {
   return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+// Evita que textos digitados pelo usuário sejam interpretados como HTML
+function escapeHtml(value) {
+  const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, ch => map[ch]);
+}
+
+// Arredonda para centavos (evita erros como 0.1 + 0.2 = 0.30000000000000004)
+function round2(value) {
+  return Math.round((Number(value) || 0) * 100) / 100;
+}
+
+// Data local no formato AAAA-MM-DD (toISOString usaria UTC e poderia "virar o dia" à noite)
+function toDateOnly(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function todayISO() {
+  return toDateOnly(new Date());
+}
+
+// Exibe 'AAAA-MM-DD' como 'DD/MM/AAAA' sem passar por fuso horário
+function formatDateOnly(dateString) {
+  const [y, m, d] = String(dateString || '').split('-');
+  return y && m && d ? `${d}/${m}/${y}` : 'Sem data';
+}
+
+function formatDate(dateString) {
+  const date = new Date(dateString);
+  return date.toLocaleDateString('pt-BR');
 }
 
 function generateSaleNumber() {
@@ -14,9 +63,39 @@ function generateSaleNumber() {
   return `${year}${month}${String(count).padStart(4, '0')}`;
 }
 
+// ===== DADOS =====
+// Modelo de uma venda:
+// { id, number, clientId, amount, date, product, preorder,
+//   payments: [{ id, amount, date: 'AAAA-MM-DD', method }],
+//   amountPaid }  <- sempre a soma de `payments` (mantido por compatibilidade com a versão anterior)
+
+function sumPayments(payments) {
+  return round2(payments.reduce((sum, p) => sum + p.amount, 0));
+}
+
+function getRemaining(sale) {
+  return round2(sale.amount - sale.amountPaid);
+}
+
+// Garante o formato atual, inclusive para vendas salvas por versões anteriores do app
+function normalizeSale(sale) {
+  if (!Array.isArray(sale.payments)) {
+    sale.payments = [];
+    const legacyPaid = round2(sale.amountPaid);
+    if (legacyPaid > 0) {
+      // Antes só existia o total pago; a data e a forma de pagamento reais são desconhecidas
+      sale.payments.push({ id: `legacy-${sale.id}`, amount: legacyPaid, date: '', method: 'unknown' });
+    }
+  }
+  sale.product = sale.product || '';
+  sale.preorder = Boolean(sale.preorder);
+  sale.amountPaid = sumPayments(sale.payments);
+  return sale;
+}
+
 function loadData() {
   const clients = JSON.parse(localStorage.getItem('clients')) || [];
-  const sales = JSON.parse(localStorage.getItem('sales')) || [];
+  const sales = (JSON.parse(localStorage.getItem('sales')) || []).map(normalizeSale);
   return { clients, sales };
 }
 
@@ -25,102 +104,125 @@ function saveData(clients, sales) {
   localStorage.setItem('sales', JSON.stringify(sales));
 }
 
+// Estatísticas só consideram vendas confirmadas; pré-vendas aparecem como "Reservas"
 function getClientStats(clientId, sales) {
   const clientSales = sales.filter(s => s.clientId === clientId);
-  const purchaseCount = clientSales.length;
-  const totalValue = clientSales.reduce((sum, s) => sum + s.amount, 0);
-  const totalPaid = clientSales.reduce((sum, s) => sum + (s.amountPaid || 0), 0);
-  const totalPending = totalValue - totalPaid;
-  return { purchaseCount, totalValue, totalPaid, totalPending };
+  const confirmed = clientSales.filter(s => !s.preorder);
+  const purchaseCount = confirmed.length;
+  const reservationCount = clientSales.length - confirmed.length;
+  const totalValue = round2(confirmed.reduce((sum, s) => sum + s.amount, 0));
+  const totalPaid = round2(confirmed.reduce((sum, s) => sum + s.amountPaid, 0));
+  const totalPending = round2(totalValue - totalPaid);
+  return { purchaseCount, reservationCount, totalValue, totalPaid, totalPending };
 }
 
-function formatDate(dateString) {
-  const date = new Date(dateString);
-  return date.toLocaleDateString('pt-BR');
-}
-
+// ===== RENDERIZAÇÃO =====
 function renderClients() {
   const { clients, sales } = loadData();
   const clientsList = document.getElementById('clients-list');
   clientsList.innerHTML = '';
-  
+
   const sortedClients = [...clients].sort((a, b) => a.name.localeCompare(b.name));
-  
+
   sortedClients.forEach(client => {
     const stats = getClientStats(client.id, sales);
     const div = document.createElement('div');
     div.className = 'client-item';
     div.innerHTML = `
       <div class="client-info">
-        <strong>${client.name}</strong>
-        <span class="client-phone">${client.phone || '(sem telefone)'}</span>
+        <strong>${escapeHtml(client.name)}</strong>
+        <span class="client-phone">${escapeHtml(client.phone) || '(sem telefone)'}</span>
       </div>
       <div class="client-stats">
         <span class="stat">Compras: ${stats.purchaseCount}</span>
         <span class="stat total">Total: R$ ${stats.totalValue.toFixed(2)}</span>
         <span class="stat paid">Pago: R$ ${stats.totalPaid.toFixed(2)}</span>
         <span class="stat pending">A receber: R$ ${stats.totalPending.toFixed(2)}</span>
+        ${stats.reservationCount > 0 ? `<span class="stat reserved">Reservas: ${stats.reservationCount}</span>` : ''}
       </div>
-      <button class="edit-btn" data-id="${client.id}">✏️ Editar</button>
+      <button class="edit-btn" data-action="edit-client" data-id="${escapeHtml(client.id)}">✏️ Editar</button>
     `;
     clientsList.appendChild(div);
   });
-  
-  clientsList.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const id = e.target.dataset.id;
-      openClientModal(id);
-    });
-  });
+}
+
+function filterSales(sales) {
+  switch (currentFilter) {
+    case 'pending':
+      return sales.filter(s => !s.preorder && getRemaining(s) > 0);
+    case 'paid':
+      return sales.filter(s => !s.preorder && getRemaining(s) <= 0);
+    case 'preorder':
+      return sales.filter(s => s.preorder);
+    default:
+      return sales;
+  }
+}
+
+function buildPaymentsHtml(sale) {
+  if (sale.payments.length === 0) return '';
+
+  const items = [...sale.payments]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(p => `
+      <li class="payment-item">
+        <span class="payment-date">${formatDateOnly(p.date)}</span>
+        <span class="payment-method">${escapeHtml(PAYMENT_METHODS[p.method] || PAYMENT_METHODS.unknown)}</span>
+        <span class="payment-value">R$ ${p.amount.toFixed(2)}</span>
+        <button type="button" class="payment-remove-btn" data-action="remove-payment"
+                data-sale-id="${escapeHtml(sale.id)}" data-payment-id="${escapeHtml(p.id)}"
+                aria-label="Remover pagamento de R$ ${p.amount.toFixed(2)}">✕</button>
+      </li>`)
+    .join('');
+
+  const open = openPaymentDetails.has(sale.id) ? ' open' : '';
+  return `
+    <details class="sale-payments" data-sale-id="${escapeHtml(sale.id)}"${open}>
+      <summary>Pagamentos (${sale.payments.length})</summary>
+      <ul class="payment-list">${items}</ul>
+    </details>`;
 }
 
 function renderSales() {
   const { sales, clients } = loadData();
   const salesList = document.getElementById('sales-list');
   salesList.innerHTML = '';
-  
-  // Filter sales
-  let filteredSales = sales;
-  if (currentFilter === 'pending') {
-    filteredSales = sales.filter(s => (s.amountPaid || 0) < s.amount);
-  } else if (currentFilter === 'paid') {
-    filteredSales = sales.filter(s => (s.amountPaid || 0) >= s.amount);
-  }
-  
+
   // Update filter button states
   document.querySelectorAll('.filter-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === currentFilter);
   });
-  
-  filteredSales.forEach((sale) => {
+
+  filterSales(sales).forEach((sale) => {
     const originalIndex = sales.findIndex(s => s.id === sale.id);
     const client = clients.find(c => c.id === sale.clientId);
     const clientName = client ? client.name : 'Cliente removido';
-    const amountPaid = sale.amountPaid || 0;
-    const remaining = sale.amount - amountPaid;
-    const isFullyPaid = amountPaid >= sale.amount;
-    const progress = sale.amount > 0 ? (amountPaid / sale.amount) * 100 : 0;
-    
+    const remaining = getRemaining(sale);
+    const isFullyPaid = remaining <= 0;
+    const progress = sale.amount > 0 ? Math.min(100, (sale.amountPaid / sale.amount) * 100) : 0;
+
     let statusText, statusClass;
     if (isFullyPaid) {
       statusText = 'Pago';
       statusClass = 'paid';
-    } else if (amountPaid > 0) {
-      statusText = `Parcial (R$ ${amountPaid.toFixed(2)} / R$ ${sale.amount.toFixed(2)})`;
+    } else if (sale.amountPaid > 0) {
+      statusText = `Parcial (R$ ${sale.amountPaid.toFixed(2)} / R$ ${sale.amount.toFixed(2)})`;
       statusClass = 'partial';
     } else {
       statusText = 'Pendente';
       statusClass = 'pending';
     }
-    
+
     const div = document.createElement('div');
-    div.className = 'sale-item';
+    div.className = `sale-item${sale.preorder ? ' is-preorder' : ''}`;
     div.innerHTML = `
       <div class="sale-header">
-        <span class="sale-number">#${sale.number}</span>
+        <span class="sale-number">#${escapeHtml(sale.number)}</span>
+        ${sale.preorder ? '<span class="badge-preorder">Pré-venda</span>' : ''}
         <span class="sale-date">${formatDate(sale.date)}</span>
-        <span class="sale-client">${clientName}</span>
+        <span class="sale-client">${escapeHtml(clientName)}</span>
       </div>
+      ${sale.product ? `<div class="sale-product">${escapeHtml(sale.product)}</div>` : ''}
       <div class="sale-main">
         <span class="sale-amount">Total: R$ ${sale.amount.toFixed(2)}</span>
       </div>
@@ -128,47 +230,34 @@ function renderSales() {
         <div class="sale-progress" style="width: ${progress}%"></div>
       </div>
       <span class="sale-status ${statusClass}">${statusText}</span>
+      ${buildPaymentsHtml(sale)}
       <div class="sale-actions">
-        ${!isFullyPaid ? `<button class="payment-btn" data-index="${originalIndex}">Registrar Pagamento</button>` : ''}
-        <button class="toggle-btn" data-index="${originalIndex}">${isFullyPaid ? 'Marcar Pendente' : 'Marcar Pago Total'}</button>
-        <button class="edit-btn" data-index="${originalIndex}">✏️ Editar</button>
+        ${sale.preorder ? `<button class="confirm-btn" data-action="confirm-preorder" data-index="${originalIndex}">Confirmar Venda</button>` : ''}
+        ${!isFullyPaid ? `<button class="payment-btn" data-action="payment" data-index="${originalIndex}">Registrar Pagamento</button>` : ''}
+        ${!isFullyPaid ? `<button class="toggle-btn" data-action="pay-full" data-index="${originalIndex}">Quitar Restante</button>` : ''}
+        <button class="edit-btn" data-action="edit-sale" data-index="${originalIndex}">✏️ Editar</button>
       </div>
     `;
     salesList.appendChild(div);
   });
-  
-  // Payment button handlers
-  salesList.querySelectorAll('.payment-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const index = parseInt(e.target.dataset.index);
-      openPaymentModal(index);
-    });
-  });
-  
-  // Toggle handlers
-  salesList.querySelectorAll('.toggle-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const index = parseInt(e.target.dataset.index);
-      toggleSaleStatus(index);
-    });
-  });
-  
-  // Edit sale handlers
-  salesList.querySelectorAll('.edit-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const index = parseInt(e.target.dataset.index);
-      openSaleEditModal(index);
-    });
-  });
 }
 
 function renderReports() {
-  // Os totais consideram TODAS as vendas, independentemente do filtro da aba Vendas
   const { sales } = loadData();
-  const totalPending = sales.reduce((sum, s) => sum + (s.amount - (s.amountPaid || 0)), 0);
-  const totalPaid = sales.reduce((sum, s) => sum + (s.amountPaid || 0), 0);
+  const confirmed = sales.filter(s => !s.preorder);
+  const preorders = sales.filter(s => s.preorder);
+
+  // Totais consideram TODAS as vendas confirmadas, independentemente do filtro da aba Vendas
+  const totalPending = round2(confirmed.reduce((sum, s) => sum + (s.amount - s.amountPaid), 0));
+  const totalPaid = round2(confirmed.reduce((sum, s) => sum + s.amountPaid, 0));
+  const reservedValue = round2(preorders.reduce((sum, s) => sum + s.amount, 0));
+  const reservedPaid = round2(preorders.reduce((sum, s) => sum + s.amountPaid, 0));
+
   document.getElementById('pending-total').textContent = `Total a Receber: R$ ${totalPending.toFixed(2)}`;
   document.getElementById('paid-total').textContent = `Total Recebido: R$ ${totalPaid.toFixed(2)}`;
+  document.getElementById('preorder-count').textContent = `Reservas em aberto: ${preorders.length}`;
+  document.getElementById('preorder-total').textContent = `Valor reservado: R$ ${reservedValue.toFixed(2)}`;
+  document.getElementById('preorder-paid').textContent = `Sinal já recebido: R$ ${reservedPaid.toFixed(2)}`;
 }
 
 function renderAll() {
@@ -180,6 +269,47 @@ function renderAll() {
 function setFilter(filter) {
   currentFilter = filter;
   renderSales();
+}
+
+// ===== EVENTOS DAS LISTAS (delegação: um único listener por lista) =====
+function handleClientsListClick(e) {
+  const btn = e.target.closest('button[data-action="edit-client"]');
+  if (btn) openClientModal(btn.dataset.id);
+}
+
+function handleSalesListClick(e) {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const index = parseInt(btn.dataset.index, 10);
+
+  switch (btn.dataset.action) {
+    case 'payment':
+      openPaymentModal(index);
+      break;
+    case 'pay-full':
+      openPaymentModal(index, { fillRemaining: true });
+      break;
+    case 'confirm-preorder':
+      confirmPreorder(index);
+      break;
+    case 'edit-sale':
+      openSaleEditModal(index);
+      break;
+    case 'remove-payment':
+      removePayment(btn.dataset.saleId, btn.dataset.paymentId);
+      break;
+  }
+}
+
+// O evento "toggle" do <details> não borbulha, por isso usamos a fase de captura
+function handlePaymentsToggle(e) {
+  const details = e.target;
+  if (!details.matches || !details.matches('details.sale-payments')) return;
+  if (details.open) {
+    openPaymentDetails.add(details.dataset.saleId);
+  } else {
+    openPaymentDetails.delete(details.dataset.saleId);
+  }
 }
 
 // ===== CLIENT MODAL =====
@@ -262,26 +392,29 @@ function deleteClient(id) {
 }
 
 // ===== SALE MODAL =====
-function openSaleModal() {
+function fillClientSelect(selectedId = '') {
   const { clients } = loadData();
-  const modal = document.getElementById('sale-modal');
   const select = document.getElementById('client-select');
-  const deleteBtn = document.getElementById('sale-delete-btn');
-  
   select.innerHTML = '<option value="">Selecione um cliente</option>';
   clients.forEach(client => {
     const option = document.createElement('option');
     option.value = client.id;
     option.textContent = `${client.name} ${client.phone ? `(${client.phone})` : ''}`;
+    option.selected = client.id === selectedId;
     select.appendChild(option);
   });
-  
+}
+
+function openSaleModal() {
+  fillClientSelect();
+  document.getElementById('sale-product').value = '';
   document.getElementById('sale-amount').value = '';
+  document.getElementById('sale-preorder').checked = false;
   document.getElementById('sale-id').value = '';
   document.getElementById('sale-modal-title').textContent = 'Nova Venda';
   // Hide delete button for new sales
-  deleteBtn.style.display = 'none';
-  modal.style.display = 'flex';
+  document.getElementById('sale-delete-btn').style.display = 'none';
+  document.getElementById('sale-modal').style.display = 'flex';
 }
 
 function closeSaleModal() {
@@ -291,7 +424,9 @@ function closeSaleModal() {
 function handleSaleSubmit(e) {
   e.preventDefault();
   const clientId = document.getElementById('client-select').value;
-  const amount = parseFloat(document.getElementById('sale-amount').value);
+  const amount = round2(parseFloat(document.getElementById('sale-amount').value));
+  const product = document.getElementById('sale-product').value.trim();
+  const preorder = document.getElementById('sale-preorder').checked;
   const saleId = document.getElementById('sale-id').value;
   
   if (!clientId) {
@@ -314,11 +449,14 @@ function handleSaleSubmit(e) {
     // Edit existing sale
     const sale = sales.find(s => s.id === saleId);
     if (sale) {
-      const oldAmount = sale.amount;
-      const paidRatio = oldAmount > 0 ? (sale.amountPaid || 0) / oldAmount : 0;
+      if (amount < sale.amountPaid) {
+        alert(`O valor da venda não pode ser menor que o já pago (R$ ${sale.amountPaid.toFixed(2)}). Remova ou ajuste os pagamentos antes.`);
+        return;
+      }
       sale.clientId = clientId;
       sale.amount = amount;
-      sale.amountPaid = amount * paidRatio; // Maintain payment proportion
+      sale.product = product;
+      sale.preorder = preorder;
     }
   } else {
     // Add new sale
@@ -327,6 +465,9 @@ function handleSaleSubmit(e) {
       number: generateSaleNumber(),
       clientId, 
       amount, 
+      product,
+      preorder,
+      payments: [],
       amountPaid: 0,
       date: new Date().toISOString()
     });
@@ -338,54 +479,76 @@ function handleSaleSubmit(e) {
 }
 
 function openSaleEditModal(saleIndex) {
-  const { sales, clients } = loadData();
+  const { sales } = loadData();
   const sale = sales[saleIndex];
   if (!sale) return;
   
-  const modal = document.getElementById('sale-modal');
-  const select = document.getElementById('client-select');
   const deleteBtn = document.getElementById('sale-delete-btn');
+  fillClientSelect(sale.clientId);
   
-  select.innerHTML = '<option value="">Selecione um cliente</option>';
-  clients.forEach(client => {
-    const option = document.createElement('option');
-    option.value = client.id;
-    option.textContent = `${client.name} ${client.phone ? `(${client.phone})` : ''}`;
-    if (client.id === sale.clientId) option.selected = true;
-    select.appendChild(option);
-  });
-  
+  document.getElementById('sale-product').value = sale.product;
   document.getElementById('sale-amount').value = sale.amount;
+  document.getElementById('sale-preorder').checked = sale.preorder;
   document.getElementById('sale-id').value = sale.id;
   document.getElementById('sale-modal-title').textContent = `Editar Venda #${sale.number}`;
   // Show delete button for existing sales
   deleteBtn.style.display = 'inline-flex';
   deleteBtn.onclick = () => {
-    if (confirm('Excluir esta venda?')) {
+    const warning = sale.amountPaid > 0
+      ? `\n\nATENÇÃO: os pagamentos registrados (R$ ${sale.amountPaid.toFixed(2)}) também serão apagados.`
+      : '';
+    if (confirm(`Excluir esta venda?${warning}`)) {
       deleteSale(saleIndex);
       closeSaleModal();
     }
   };
-  modal.style.display = 'flex';
+  document.getElementById('sale-modal').style.display = 'flex';
+}
+
+function confirmPreorder(saleIndex) {
+  const { clients, sales } = loadData();
+  const sale = sales[saleIndex];
+  if (!sale) return;
+  sale.preorder = false;
+  saveData(clients, sales);
+  renderAll();
 }
 
 // ===== PAYMENT MODAL =====
-function openPaymentModal(saleIndex) {
+function fillPaymentMethodSelect() {
+  const select = document.getElementById('payment-method');
+  select.innerHTML = '';
+  Object.entries(PAYMENT_METHODS)
+    .filter(([value]) => value !== 'unknown') // "Não informado" só existe para pagamentos antigos
+    .forEach(([value, label]) => {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = label;
+      select.appendChild(option);
+    });
+}
+
+function openPaymentModal(saleIndex, { fillRemaining = false } = {}) {
   const { sales } = loadData();
   const sale = sales[saleIndex];
   if (!sale) return;
   
-  const modal = document.getElementById('payment-modal');
-  const remaining = sale.amount - (sale.amountPaid || 0);
+  const remaining = getRemaining(sale);
+  const today = todayISO();
+  const amountInput = document.getElementById('payment-amount');
+  const dateInput = document.getElementById('payment-date');
   
   document.getElementById('payment-sale-index').value = saleIndex;
   document.getElementById('payment-client').textContent = `Venda #${sale.number} - R$ ${sale.amount.toFixed(2)}`;
   document.getElementById('payment-remaining').textContent = `Restante: R$ ${remaining.toFixed(2)}`;
-  document.getElementById('payment-amount').value = '';
-  document.getElementById('payment-amount').max = remaining;
-  document.getElementById('payment-amount').placeholder = `Máx: R$ ${remaining.toFixed(2)}`;
+  amountInput.value = fillRemaining ? remaining.toFixed(2) : '';
+  amountInput.max = remaining;
+  amountInput.placeholder = `Máx: R$ ${remaining.toFixed(2)}`;
+  dateInput.value = today;
+  dateInput.max = today; // não permite data futura
+  document.getElementById('payment-method').value = DEFAULT_PAYMENT_METHOD;
   
-  modal.style.display = 'flex';
+  document.getElementById('payment-modal').style.display = 'flex';
 }
 
 function closePaymentModal() {
@@ -394,11 +557,21 @@ function closePaymentModal() {
 
 function handlePaymentSubmit(e) {
   e.preventDefault();
-  const saleIndex = parseInt(document.getElementById('payment-sale-index').value);
-  const amount = parseFloat(document.getElementById('payment-amount').value);
+  const saleIndex = parseInt(document.getElementById('payment-sale-index').value, 10);
+  const amount = round2(parseFloat(document.getElementById('payment-amount').value));
+  const date = document.getElementById('payment-date').value;
+  const method = document.getElementById('payment-method').value;
   
   if (isNaN(amount) || amount <= 0) {
     alert('Valor inválido.');
+    return;
+  }
+  if (!date || date > todayISO()) {
+    alert('Informe a data do pagamento (não pode ser uma data futura).');
+    return;
+  }
+  if (!PAYMENT_METHODS[method] || method === 'unknown') {
+    alert('Selecione a forma de pagamento.');
     return;
   }
   
@@ -406,16 +579,31 @@ function handlePaymentSubmit(e) {
   const sale = sales[saleIndex];
   if (!sale) return;
   
-  const remaining = sale.amount - (sale.amountPaid || 0);
+  const remaining = getRemaining(sale);
   if (amount > remaining) {
     alert(`Valor excede o restante (R$ ${remaining.toFixed(2)}).`);
     return;
   }
   
-  sale.amountPaid = (sale.amountPaid || 0) + amount;
+  sale.payments.push({ id: generateId(), amount, date, method });
+  sale.amountPaid = sumPayments(sale.payments);
   saveData(clients, sales);
   renderAll();
   closePaymentModal();
+}
+
+function removePayment(saleId, paymentId) {
+  const { clients, sales } = loadData();
+  const sale = sales.find(s => s.id === saleId);
+  const payment = sale && sale.payments.find(p => p.id === paymentId);
+  if (!payment) return;
+  
+  if (!confirm(`Remover o pagamento de R$ ${payment.amount.toFixed(2)} (${formatDateOnly(payment.date)})?`)) return;
+  
+  sale.payments = sale.payments.filter(p => p.id !== paymentId);
+  sale.amountPaid = sumPayments(sale.payments);
+  saveData(clients, sales);
+  renderAll();
 }
 
 // ===== DATA CLEARING =====
@@ -423,23 +611,9 @@ function clearAllData() {
   if (confirm('Tem certeza que deseja limpar todos os dados?\n\nIsso removerá todos os clientes e vendas. Esta ação não pode ser desfeita.')) {
     localStorage.removeItem('clients');
     localStorage.removeItem('sales');
+    openPaymentDetails.clear();
     renderAll();
     alert('Todos os dados foram limpos com sucesso!');
-  }
-}
-
-function toggleSaleStatus(index) {
-  const { clients, sales } = loadData();
-  if (sales[index]) {
-    const sale = sales[index];
-    const amountPaid = sale.amountPaid || 0;
-    if (amountPaid >= sale.amount) {
-      sale.amountPaid = 0;
-    } else {
-      sale.amountPaid = sale.amount;
-    }
-    saveData(clients, sales);
-    renderAll();
   }
 }
 
@@ -529,7 +703,13 @@ function initNavigation() {
 
 document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
+  fillPaymentMethodSelect();
   renderAll();
+
+  // Listas (delegação de eventos)
+  document.getElementById('clients-list').addEventListener('click', handleClientsListClick);
+  document.getElementById('sales-list').addEventListener('click', handleSalesListClick);
+  document.getElementById('sales-list').addEventListener('toggle', handlePaymentsToggle, true);
   
   // Client modal events
   document.getElementById('add-client-btn').addEventListener('click', () => openClientModal());

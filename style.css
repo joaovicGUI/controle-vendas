@@ -394,6 +394,132 @@ button {
     background-color: #d35400;
 }
 
+/* ===== Produto, pré-venda e pagamentos ===== */
+.sale-product {
+    color: #555;
+    font-size: 14px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.sale-item.is-preorder {
+    border-left: 4px solid #8e44ad;
+    background-color: #fbf7fd;
+}
+
+.badge-preorder {
+    background-color: #f0e3f7;
+    color: #6c3483;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.confirm-btn {
+    background-color: #8e44ad;
+    color: white;
+    padding: 6px 12px;
+    font-size: 12px;
+}
+
+.confirm-btn:hover {
+    background-color: #6c3483;
+}
+
+.client-stats .stat.reserved {
+    background-color: #f0e3f7;
+    color: #6c3483;
+}
+
+.sale-payments {
+    font-size: 13px;
+    color: #2c3e50;
+}
+
+.sale-payments summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: #3498db;
+    width: fit-content;
+}
+
+.payment-list {
+    list-style: none;
+    margin-top: 6px;
+    border: 1px solid #ecf0f1;
+    border-radius: 6px;
+}
+
+.payment-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 10px;
+}
+
+.payment-item + .payment-item {
+    border-top: 1px solid #ecf0f1;
+}
+
+.payment-date {
+    color: #7f8c8d;
+    min-width: 85px;
+}
+
+.payment-method {
+    flex: 1;
+}
+
+.payment-value {
+    font-weight: 600;
+    color: #27ae60;
+}
+
+.payment-remove-btn {
+    background: transparent;
+    color: #95a5a6;
+    padding: 2px 8px;
+    font-size: 13px;
+}
+
+.payment-remove-btn:hover {
+    color: #e74c3c;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.form-group .checkbox-label input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+}
+
+.form-hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #7f8c8d;
+}
+
+.report-subtitle {
+    margin-top: 30px;
+    margin-bottom: 5px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e1e8ed;
+}
+
+#reports-section .report-note {
+    font-size: 13px;
+    color: #7f8c8d;
+}
+
 /* Filter Buttons */
 .filter-buttons {
     display: flex;
@@ -449,6 +575,7 @@ button {
     background-color: rgba(0, 0, 0, 0.5);
     justify-content: center;
     align-items: center;
+    padding: 15px;
     z-index: 1000;
 }
 
@@ -458,6 +585,8 @@ button {
     border-radius: 8px;
     width: 100%;
     max-width: 400px;
+    max-height: 100%;
+    overflow-y: auto;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
@@ -473,7 +602,8 @@ button {
 }
 
 .form-group select,
-.form-group input {
+.form-group input,
+.form-group textarea {
     width: 100%;
     padding: 12px;
     border: 1px solid #ddd;
@@ -482,8 +612,13 @@ button {
     font-family: inherit;
 }
 
+.form-group textarea {
+    resize: vertical;
+}
+
 .form-group select:focus,
-.form-group input:focus {
+.form-group input:focus,
+.form-group textarea:focus {
     outline: none;
     border-color: #3498db;
     box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);

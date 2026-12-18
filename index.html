@@ -42,6 +42,7 @@
                 <button class="filter-btn active" data-filter="all">Todas</button>
                 <button class="filter-btn" data-filter="pending">Pendentes</button>
                 <button class="filter-btn" data-filter="paid">Pagas</button>
+                <button class="filter-btn" data-filter="preorder">Pré-vendas</button>
             </div>
             <div id="sales-list"></div>
         </section>
@@ -56,6 +57,13 @@
             <h2>Relatórios</h2>
             <p id="pending-total">Total a Receber: R$ 0.00</p>
             <p id="paid-total">Total Recebido: R$ 0.00</p>
+
+            <h3 class="report-subtitle">Pré-vendas (reservas)</h3>
+            <p class="report-note">Reservas ainda não confirmadas não entram nos totais acima.</p>
+            <p id="preorder-count">Reservas em aberto: 0</p>
+            <p id="preorder-total">Valor reservado: R$ 0.00</p>
+            <p id="preorder-paid">Sinal já recebido: R$ 0.00</p>
+
             <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
         </section>
     </main>
@@ -96,8 +104,19 @@
                     </select>
                 </div>
                 <div class="form-group">
+                    <label for="sale-product">Produto(s) (opcional):</label>
+                    <textarea id="sale-product" rows="2" maxlength="200" placeholder="Ex: Vestido floral M, calça jeans 38"></textarea>
+                </div>
+                <div class="form-group">
                     <label for="sale-amount">Valor (R$):</label>
                     <input type="number" id="sale-amount" step="0.01" min="0.01" required placeholder="Ex: 150.00">
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label" for="sale-preorder">
+                        <input type="checkbox" id="sale-preorder">
+                        <span>Pré-venda (reserva)</span>
+                    </label>
+                    <small class="form-hint">O produto está reservado, mas a compra ainda não foi confirmada. A venda não entra nos totais até você confirmá-la.</small>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closeSaleModal()">Cancelar</button>
@@ -119,6 +138,14 @@
                 <div class="form-group">
                     <label for="payment-amount">Valor do Pagamento (R$):</label>
                     <input type="number" id="payment-amount" step="0.01" min="0.01" required placeholder="Ex: 50.00">
+                </div>
+                <div class="form-group">
+                    <label for="payment-date">Data do Pagamento:</label>
+                    <input type="date" id="payment-date" required>
+                </div>
+                <div class="form-group">
+                    <label for="payment-method">Forma de Pagamento:</label>
+                    <select id="payment-method" required></select>
                 </div>
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closePaymentModal()">Cancelar</button>

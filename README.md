@@ -8,10 +8,12 @@ Aplicativo simples para controlar vendas de roupas com pagamento via PIX, contro
 - Página inicial mostra apenas as Vendas
 - Cadastro de clientes com nome e telefone
 - Registro de vendas com valor e cliente
-- Pagamentos parciais (abater parte do valor)
+- Pagamentos parciais com **data** e **forma de pagamento** (PIX, dinheiro, cartão, transferência...), com histórico em cada venda
+- Campo de **produto(s)** em cada venda
+- **Pré-venda (reserva)**: marque ao criar a venda; ela fica fora dos totais até ser confirmada
 - Status de venda: Pendente, Parcial ou Pago
 - Barra de progresso visual em cada venda
-- Filtro de vendas: Todas, Pendentes ou Pagas
+- Filtro de vendas: Todas, Pendentes, Pagas ou Pré-vendas
 - Relatórios: Total a Receber e Total Recebido
 - Estatísticas por cliente: número de compras, total gasto, pago e a receber
 - Edição e exclusão de clientes e vendas
@@ -54,10 +56,18 @@ Para adicionar uma nova aba: crie uma `<section data-view="nome" hidden>` no `in
 
 - **Clientes**: Cadastre primeiro, depois use o dropdown ao criar vendas
 - **Vendas**: O número da venda é gerado automaticamente (formato: ANOMES####)
-- **Pagamentos parciais**: Clique em "Registrar Pagamento" para abater parte do valor
-- **Pago Total**: Marca a venda como completamente paga
+- **Pagamentos parciais**: Clique em "Registrar Pagamento", informe valor, data e forma de pagamento. A data não pode ser futura
+- **Quitar Restante**: Abre o registro de pagamento já com o valor que falta
+- **Corrigir um pagamento**: Abra "Pagamentos" no card da venda e remova o lançamento errado (✕); depois registre o correto
+- **Pré-venda**: Marque "Pré-venda (reserva)" ao criar a venda. Ela aparece com um selo roxo, não entra em "A Receber"/"Recebido" e o sinal pago fica em "Pré-vendas" nos Relatórios. Clique em "Confirmar Venda" quando a compra se concretizar
+- **Cancelar uma pré-venda**: Edite a venda e use Excluir (os pagamentos registrados nela também são apagados)
 - **Excluir cliente**: As vendas ficam, mas perdem o vínculo com o cliente
 - **Limpar dados**: Remove tudo do navegador (não tem desfazer)
+
+## Formato dos dados
+
+Cada venda guarda uma lista `payments` (`id`, `amount`, `date` no formato `AAAA-MM-DD`, `method`). O campo `amountPaid` continua sendo salvo e é sempre a soma dos pagamentos.
+Vendas criadas em versões anteriores são convertidas automaticamente: o valor já pago vira um pagamento com data "Sem data" e forma "Não informado".
 
 ## Observações Importantes
 
