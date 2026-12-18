@@ -7,14 +7,35 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>Controle de Vendas</h1>
-        <div id="clients-section">
-            <h2>Clientes</h2>
-            <button id="add-client-btn">+ Novo Cliente</button>
-            <div id="clients-list"></div>
+    <header class="app-header">
+        <button type="button" id="menu-toggle" class="menu-btn"
+                aria-label="Abrir menu" aria-expanded="false" aria-controls="app-menu">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <line x1="4" y1="6" x2="20" y2="6"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="18" x2="20" y2="18"></line>
+            </svg>
+        </button>
+        <h1 class="app-title">Controle de Vendas</h1>
+    </header>
+
+    <!-- Menu de navegação (abre ao clicar no botão do cabeçalho) -->
+    <div id="menu-overlay" class="menu-overlay"></div>
+    <nav id="app-menu" class="app-menu" aria-label="Navegação principal">
+        <div class="app-menu-header">
+            <span class="app-menu-title">Menu</span>
+            <button type="button" id="menu-close" class="menu-close-btn" aria-label="Fechar menu">&times;</button>
         </div>
-        <div id="sales-section">
+        <ul class="app-menu-list">
+            <li><a href="#vendas" data-nav="vendas"><span aria-hidden="true">🧾</span> Vendas</a></li>
+            <li><a href="#clientes" data-nav="clientes"><span aria-hidden="true">👥</span> Clientes</a></li>
+            <li><a href="#relatorios" data-nav="relatorios"><span aria-hidden="true">📊</span> Relatórios</a></li>
+        </ul>
+    </nav>
+
+    <main class="container" id="main">
+        <section id="sales-section" data-view="vendas">
             <h2>Vendas</h2>
             <button id="add-sale-btn">+ Nova Venda</button>
             <div class="filter-buttons">
@@ -23,14 +44,21 @@
                 <button class="filter-btn" data-filter="paid">Pagas</button>
             </div>
             <div id="sales-list"></div>
-        </div>
-        <div id="reports-section">
+        </section>
+
+        <section id="clients-section" data-view="clientes" hidden>
+            <h2>Clientes</h2>
+            <button id="add-client-btn">+ Novo Cliente</button>
+            <div id="clients-list"></div>
+        </section>
+
+        <section id="reports-section" data-view="relatorios" hidden>
             <h2>Relatórios</h2>
             <p id="pending-total">Total a Receber: R$ 0.00</p>
             <p id="paid-total">Total Recebido: R$ 0.00</p>
             <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
-        </div>
-    </div>
+        </section>
+    </main>
 
     <!-- Modal para Cliente (Novo/Editar) -->
     <div id="client-modal" class="modal">

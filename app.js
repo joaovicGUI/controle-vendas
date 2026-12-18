@@ -66,7 +66,7 @@ function renderClients() {
     clientsList.appendChild(div);
   });
   
-  document.querySelectorAll('.edit-btn').forEach(btn => {
+  clientsList.querySelectorAll('.edit-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const id = e.target.dataset.id;
       openClientModal(id);
@@ -137,14 +137,8 @@ function renderSales() {
     salesList.appendChild(div);
   });
   
-  // Update reports (always show totals for ALL sales, not filtered)
-  const allPending = sales.reduce((sum, s) => sum + (s.amount - (s.amountPaid || 0)), 0);
-  const allPaid = sales.reduce((sum, s) => sum + (s.amountPaid || 0), 0);
-  document.getElementById('pending-total').textContent = `Total a Receber: R$ ${allPending.toFixed(2)}`;
-  document.getElementById('paid-total').textContent = `Total Recebido: R$ ${allPaid.toFixed(2)}`;
-  
   // Payment button handlers
-  document.querySelectorAll('.payment-btn').forEach(btn => {
+  salesList.querySelectorAll('.payment-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const index = parseInt(e.target.dataset.index);
       openPaymentModal(index);
@@ -152,7 +146,7 @@ function renderSales() {
   });
   
   // Toggle handlers
-  document.querySelectorAll('.toggle-btn').forEach(btn => {
+  salesList.querySelectorAll('.toggle-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const index = parseInt(e.target.dataset.index);
       toggleSaleStatus(index);
@@ -160,12 +154,27 @@ function renderSales() {
   });
   
   // Edit sale handlers
-  document.querySelectorAll('.sale-item .edit-btn').forEach(btn => {
+  salesList.querySelectorAll('.edit-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
       const index = parseInt(e.target.dataset.index);
       openSaleEditModal(index);
     });
   });
+}
+
+function renderReports() {
+  // Os totais consideram TODAS as vendas, independentemente do filtro da aba Vendas
+  const { sales } = loadData();
+  const totalPending = sales.reduce((sum, s) => sum + (s.amount - (s.amountPaid || 0)), 0);
+  const totalPaid = sales.reduce((sum, s) => sum + (s.amountPaid || 0), 0);
+  document.getElementById('pending-total').textContent = `Total a Receber: R$ ${totalPending.toFixed(2)}`;
+  document.getElementById('paid-total').textContent = `Total Recebido: R$ ${totalPaid.toFixed(2)}`;
+}
+
+function renderAll() {
+  renderSales();
+  renderClients();
+  renderReports();
 }
 
 function setFilter(filter) {
@@ -241,8 +250,7 @@ function handleClientSubmit(e) {
   }
   
   saveData(clients, sales);
-  renderClients();
-  renderSales();
+  renderAll();
   closeClientModal();
 }
 
@@ -250,8 +258,7 @@ function deleteClient(id) {
   const { clients, sales } = loadData();
   const filteredClients = clients.filter(c => c.id !== id);
   saveData(filteredClients, sales);
-  renderClients();
-  renderSales();
+  renderAll();
 }
 
 // ===== SALE MODAL =====
@@ -326,8 +333,7 @@ function handleSaleSubmit(e) {
   }
   
   saveData(clients, sales);
-  renderSales();
-  renderClients();
+  renderAll();
   closeSaleModal();
 }
 
@@ -408,8 +414,7 @@ function handlePaymentSubmit(e) {
   
   sale.amountPaid = (sale.amountPaid || 0) + amount;
   saveData(clients, sales);
-  renderSales();
-  renderClients();
+  renderAll();
   closePaymentModal();
 }
 
@@ -418,8 +423,7 @@ function clearAllData() {
   if (confirm('Tem certeza que deseja limpar todos os dados?\n\nIsso removerá todos os clientes e vendas. Esta ação não pode ser desfeita.')) {
     localStorage.removeItem('clients');
     localStorage.removeItem('sales');
-    renderClients();
-    renderSales();
+    renderAll();
     alert('Todos os dados foram limpos com sucesso!');
   }
 }
@@ -435,8 +439,7 @@ function toggleSaleStatus(index) {
       sale.amountPaid = sale.amount;
     }
     saveData(clients, sales);
-    renderSales();
-    renderClients();
+    renderAll();
   }
 }
 
@@ -444,13 +447,89 @@ function deleteSale(index) {
   const { clients, sales } = loadData();
   sales.splice(index, 1);
   saveData(clients, sales);
-  renderSales();
-  renderClients();
+  renderAll();
+}
+
+// ===== NAVEGAÇÃO =====
+// Cada aba é uma <section data-view="..."> e o endereço (#vendas, #clientes, #relatorios)
+// define qual está visível. Assim o botão "voltar" do navegador e o F5 funcionam como esperado.
+const VIEWS = ['vendas', 'clientes', 'relatorios'];
+const DEFAULT_VIEW = 'vendas';
+
+function getViewFromHash() {
+  const name = window.location.hash.slice(1);
+  return VIEWS.includes(name) ? name : DEFAULT_VIEW;
+}
+
+function showView(name) {
+  document.querySelectorAll('[data-view]').forEach(section => {
+    section.hidden = section.dataset.view !== name;
+  });
+  document.querySelectorAll('[data-nav]').forEach(link => {
+    if (link.dataset.nav === name) {
+      link.setAttribute('aria-current', 'page');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
+  window.scrollTo(0, 0);
+}
+
+// ----- Menu (botão do cabeçalho) -----
+function isMenuOpen() {
+  return document.body.classList.contains('menu-open');
+}
+
+function openMenu() {
+  document.body.classList.add('menu-open');
+  document.getElementById('menu-toggle').setAttribute('aria-expanded', 'true');
+  const menu = document.getElementById('app-menu');
+  const target = menu.querySelector('a[aria-current="page"]') || menu.querySelector('a');
+  if (target) target.focus();
+}
+
+function closeMenu({ returnFocus = true } = {}) {
+  if (!isMenuOpen()) return;
+  document.body.classList.remove('menu-open');
+  const toggle = document.getElementById('menu-toggle');
+  toggle.setAttribute('aria-expanded', 'false');
+  if (returnFocus) toggle.focus();
+}
+
+// Mantém o foco do teclado dentro do menu enquanto ele está aberto
+function trapMenuFocus(e) {
+  if (e.key !== 'Tab' || !isMenuOpen()) return;
+  const focusable = document.getElementById('app-menu').querySelectorAll('a[href], button');
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+}
+
+function initNavigation() {
+  document.getElementById('menu-toggle').addEventListener('click', () => {
+    isMenuOpen() ? closeMenu() : openMenu();
+  });
+  document.getElementById('menu-close').addEventListener('click', () => closeMenu());
+  document.getElementById('menu-overlay').addEventListener('click', () => closeMenu());
+  document.getElementById('app-menu').addEventListener('click', (e) => {
+    // Fecha o menu ao escolher uma aba (inclusive se for a aba que já está aberta)
+    if (e.target.closest('a[data-nav]')) closeMenu();
+  });
+  document.addEventListener('keydown', trapMenuFocus);
+
+  window.addEventListener('hashchange', () => showView(getViewFromHash()));
+  showView(getViewFromHash());
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  renderClients();
-  renderSales();
+  initNavigation();
+  renderAll();
   
   // Client modal events
   document.getElementById('add-client-btn').addEventListener('click', () => openClientModal());
@@ -485,6 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Close modals with Escape key
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      closeMenu();
       closeClientModal();
       closeSaleModal();
       closePaymentModal();

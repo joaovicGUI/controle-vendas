@@ -4,6 +4,8 @@ Aplicativo simples para controlar vendas de roupas com pagamento via PIX, contro
 
 ## Funcionalidades
 
+- Menu de navegação (botão ☰ no cabeçalho) com as abas: Vendas, Clientes e Relatórios
+- Página inicial mostra apenas as Vendas
 - Cadastro de clientes com nome e telefone
 - Registro de vendas com valor e cliente
 - Pagamentos parciais (abater parte do valor)
@@ -40,6 +42,13 @@ controle-vendas/
 2. Coloque todos em uma mesma pasta
 3. Abra o `index.html` em qualquer navegador (Chrome, Firefox, Edge, etc.)
 4. Pronto! O app está funcionando.
+
+## Navegação
+
+O app tem três abas, acessíveis pelo botão ☰ no topo da página: **Vendas** (página inicial), **Clientes** e **Relatórios**.
+Cada aba tem um endereço próprio (`#vendas`, `#clientes`, `#relatorios`), então o botão "voltar" do navegador e o F5 mantêm você na aba atual.
+
+Para adicionar uma nova aba: crie uma `<section data-view="nome" hidden>` no `index.html`, um link `<a href="#nome" data-nav="nome">` no menu e inclua `'nome'` na lista `VIEWS` do `app.js`.
 
 ## Dicas de Uso
 
