@@ -3,7 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Controle de Vendas</title>
+    <meta name="theme-color" content="#004AAD">
+    <title>CL Moda Fashion</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="preload" href="fonts/jost-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/pinyon-script-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="fonts/playfair-display-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -17,20 +23,35 @@
                 <line x1="4" y1="18" x2="20" y2="18"></line>
             </svg>
         </button>
-        <h1 class="app-title">Controle de Vendas</h1>
+        <h1 class="brand">
+            <img class="brand-mark" src="logo-mark.svg" alt="" width="38" height="37">
+            <span class="brand-text">
+                <span class="brand-name">Cristiane Lima</span>
+                <span class="brand-tag">Moda Fashion</span>
+            </span>
+        </h1>
     </header>
 
     <!-- Menu de navegação (abre ao clicar no botão do cabeçalho) -->
     <div id="menu-overlay" class="menu-overlay"></div>
     <nav id="app-menu" class="app-menu" aria-label="Navegação principal">
         <div class="app-menu-header">
-            <span class="app-menu-title">Menu</span>
+            <div class="brand">
+                <img class="brand-mark" src="logo-mark.svg" alt="" width="34" height="33">
+                <span class="brand-name">Cristiane Lima</span>
+            </div>
             <button type="button" id="menu-close" class="menu-close-btn" aria-label="Fechar menu">&times;</button>
         </div>
         <ul class="app-menu-list">
-            <li><a href="#vendas" data-nav="vendas"><span aria-hidden="true">🧾</span> Vendas</a></li>
-            <li><a href="#clientes" data-nav="clientes"><span aria-hidden="true">👥</span> Clientes</a></li>
-            <li><a href="#relatorios" data-nav="relatorios"><span aria-hidden="true">📊</span> Relatórios</a></li>
+            <li><a href="#vendas" data-nav="vendas">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
+                Vendas</a></li>
+            <li><a href="#clientes" data-nav="clientes">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.3c2 .8 3.5 2.7 3.5 5.7"/></svg>
+                Clientes</a></li>
+            <li><a href="#relatorios" data-nav="relatorios">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg>
+                Relatórios</a></li>
         </ul>
     </nav>
 
@@ -134,7 +155,7 @@
             <form id="payment-form">
                 <input type="hidden" id="payment-sale-index">
                 <p id="payment-client"></p>
-                <p id="payment-remaining" style="color: #e74c3c; font-weight: 600; margin-bottom: 15px;"></p>
+                <p id="payment-remaining" style="color: #A8420A; font-weight: 600; margin-bottom: 15px;"></p>
                 <div class="form-group">
                     <label for="payment-amount">Valor do Pagamento (R$):</label>
                     <input type="number" id="payment-amount" step="0.01" min="0.01" required placeholder="Ex: 50.00">

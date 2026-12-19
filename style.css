@@ -1,3 +1,34 @@
+/* ===== Fontes locais (funcionam offline) ===== */
+@font-face { font-family: 'Playfair Display'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/playfair-display-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Playfair Display'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/playfair-display-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Jost'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/jost-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Jost'; font-weight: 500; font-style: normal; font-display: swap; src: url('fonts/jost-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Jost'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/jost-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Pinyon Script'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/pinyon-script-latin-400-normal.woff2') format('woff2'); }
+
+/* ===== Identidade visual: Cristiane Lima · Moda Fashion ===== */
+:root {
+    --blue: #004AAD;          /* cobalto da logo */
+    --blue-dark: #003A8A;
+    --blue-tint: #E6EEFA;
+    --navy: #06214F;
+    --orange: #FF914C;        /* laranja da logo: só como fundo, ícone ou texto grande sobre azul */
+    --orange-ink: #A8420A;    /* laranja legível como texto sobre fundo claro */
+    --peach: #FFE9D8;
+    --cream: #FFF8F2;
+    --line: #F0DFD0;
+    --text: #2A2F3D;
+    --muted: #6B6F7B;
+    --green: #1B7F57;
+    --green-tint: #DDF3E8;
+    --red: #C73E3A;
+    --red-dark: #A02F2C;
+
+    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-body: 'Jost', 'Segoe UI', Tahoma, Verdana, sans-serif;
+    --font-script: 'Pinyon Script', 'Brush Script MT', cursive;
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -5,10 +36,11 @@
 }
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: var(--font-body);
+    font-size: 16px;
     line-height: 1.6;
-    color: #333;
-    background-color: #f5f7fa;
+    color: var(--text);
+    background-color: var(--cream);
 }
 
 .container {
@@ -22,41 +54,80 @@ body {
 }
 
 h2 {
-    border-bottom: 2px solid #3498db;
-    padding-bottom: 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 28px;
+    line-height: 1.2;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
     margin-top: 5px;
-    margin-bottom: 15px;
-    color: #2c3e50;
+    margin-bottom: 16px;
+    color: var(--navy);
 }
 
 h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 22px;
     margin-bottom: 20px;
-    color: #2c3e50;
+    color: var(--navy);
 }
 
 button {
     cursor: pointer;
     border: none;
     padding: 10px 16px;
-    border-radius: 4px;
+    border-radius: 8px;
+    font-family: inherit;
     font-size: 14px;
     font-weight: 600;
-    transition: background-color 0.2s;
+    transition: background-color 0.2s, color 0.2s;
+}
+
+:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
 }
 
 #add-client-btn, #add-sale-btn {
-    background-color: #3498db;
+    background-color: var(--blue);
     color: white;
     margin-bottom: 15px;
+    padding: 11px 20px;
 }
 
 #add-client-btn:hover, #add-sale-btn:hover {
-    background-color: #2980b9;
+    background-color: var(--blue-dark);
 }
 
 #clients-list, #sales-list {
     margin-top: 15px;
 }
+
+/* Estado vazio: monograma discreto + orientação */
+#clients-list:empty,
+#sales-list:empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 36px 16px;
+    text-align: center;
+    color: var(--muted);
+}
+
+#clients-list:empty::before,
+#sales-list:empty::before {
+    content: '';
+    width: 72px;
+    height: 70px;
+    background: url('logo-mark.svg') center / contain no-repeat;
+    filter: grayscale(1) contrast(0.6) brightness(1.5);
+    opacity: 0.35;
+}
+
+#sales-list:empty::after { content: 'Nenhuma venda para mostrar. Use \201C+ Nova Venda\201D\20 para registrar.'; }
+#clients-list:empty::after { content: 'Nenhum cliente cadastrado. Use \201C+ Novo Cliente\201D\20 para cadastrar o primeiro.'; }
 
 /* ===== Cabeçalho e menu de navegação ===== */
 .app-header {
@@ -65,17 +136,48 @@ button {
     z-index: 900;
     display: flex;
     align-items: center;
-    gap: 8px;
-    height: 56px;
+    gap: 10px;
+    height: 64px;
     padding: 0 12px;
-    background: white;
-    border-bottom: 1px solid #e1e8ed;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+    background: var(--blue);
+    color: white;
+    box-shadow: 0 2px 8px rgba(0, 30, 80, 0.25);
 }
 
-.app-title {
-    font-size: 20px;
-    color: #2c3e50;
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 400;
+    min-width: 0;
+}
+
+.brand-mark {
+    width: 38px;
+    height: auto;
+    flex: none;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+}
+
+.brand-name {
+    font-family: var(--font-script);
+    font-size: 30px;
+    color: var(--orange);
+    line-height: 1;
+}
+
+.brand-tag {
+    margin-top: 2px;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.32em;
+    text-transform: uppercase;
+    color: var(--peach);
 }
 
 .menu-btn,
@@ -87,13 +189,13 @@ button {
     height: 44px;
     padding: 0;
     background: transparent;
-    color: #2c3e50;
+    color: white;
     border-radius: 8px;
 }
 
 .menu-btn:hover,
 .menu-close-btn:hover {
-    background-color: #ecf0f1;
+    background-color: rgba(255, 255, 255, 0.14);
 }
 
 .menu-close-btn {
@@ -105,7 +207,7 @@ button {
     position: fixed;
     inset: 0;
     z-index: 1100;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(3, 15, 40, 0.6);
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.25s ease, visibility 0s linear 0.25s;
@@ -117,9 +219,10 @@ button {
     left: 0;
     bottom: 0;
     z-index: 1200;
-    width: min(280px, 85vw);
-    background: white;
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.15);
+    width: min(300px, 85vw);
+    background: var(--navy);
+    color: var(--cream);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
     transform: translateX(-100%);
     visibility: hidden; /* tira o menu fechado da ordem de tab e dos leitores de tela */
     transition: transform 0.25s ease, visibility 0s linear 0.25s;
@@ -146,47 +249,47 @@ button {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 56px;
-    padding: 0 8px 0 20px;
-    border-bottom: 1px solid #e1e8ed;
+    height: 64px;
+    padding: 0 8px 0 18px;
+    border-bottom: 2px solid var(--orange);
 }
 
-.app-menu-title {
-    font-weight: 700;
-    color: #2c3e50;
-}
+.app-menu .brand-mark { width: 34px; }
 
 .app-menu-list {
     list-style: none;
-    padding: 8px 0;
+    padding: 12px 0;
 }
 
 .app-menu-list a {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     padding: 14px 20px;
-    color: #2c3e50;
+    color: var(--cream);
     text-decoration: none;
+    font-size: 17px;
     font-weight: 500;
     border-left: 4px solid transparent;
 }
 
+.app-menu-list svg { flex: none; }
+
 .app-menu-list a:hover {
-    background-color: #f0f6fb;
+    background-color: rgba(255, 255, 255, 0.08);
 }
 
 .app-menu-list a[aria-current="page"] {
-    background-color: #eaf4fc;
-    border-left-color: #3498db;
-    color: #2980b9;
-    font-weight: 700;
+    background-color: rgba(255, 145, 76, 0.14);
+    border-left-color: var(--orange);
+    color: var(--orange);
+    font-weight: 600;
 }
 
 .menu-btn:focus-visible,
 .menu-close-btn:focus-visible,
 .app-menu-list a:focus-visible {
-    outline: 3px solid rgba(52, 152, 219, 0.6);
+    outline: 3px solid var(--orange);
     outline-offset: -3px;
 }
 
@@ -197,11 +300,11 @@ button {
     }
 }
 
-/* Client Item Styles */
+/* ===== Clientes ===== */
 .client-item {
     background: white;
-    border: 1px solid #e1e8ed;
-    border-radius: 6px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
     padding: 12px 16px;
     margin-bottom: 8px;
     display: flex;
@@ -219,60 +322,72 @@ button {
     min-width: 150px;
 }
 
+.client-info strong {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--navy);
+}
+
 .client-phone {
-    font-size: 13px;
-    color: #7f8c8d;
+    font-size: 14px;
+    color: var(--muted);
 }
 
 .client-stats {
     display: flex;
-    gap: 12px;
+    gap: 8px;
     flex-wrap: wrap;
     align-items: center;
 }
 
 .client-stats .stat {
     font-size: 12px;
-    padding: 2px 8px;
+    padding: 2px 10px;
     border-radius: 10px;
-    background-color: #ecf0f1;
-    color: #2c3e50;
+    background-color: var(--peach);
+    color: var(--navy);
     font-weight: 500;
 }
 
 .client-stats .stat.total {
-    background-color: #3498db;
+    background-color: var(--blue);
     color: white;
 }
 
 .client-stats .stat.paid {
-    background-color: #27ae60;
+    background-color: var(--green);
     color: white;
 }
 
 .client-stats .stat.pending {
-    background-color: #e74c3c;
+    background-color: var(--orange-ink);
     color: white;
 }
 
-/* Edit button for clients */
+.client-stats .stat.reserved {
+    background-color: transparent;
+    border: 1px solid var(--navy);
+    color: var(--navy);
+}
+
 .edit-btn {
-    background-color: #3498db;
-    color: white;
+    background-color: transparent;
+    color: var(--blue);
+    box-shadow: inset 0 0 0 1.5px var(--blue);
     padding: 6px 12px;
     font-size: 12px;
-    border-radius: 4px;
 }
 
 .edit-btn:hover {
-    background-color: #2980b9;
+    background-color: var(--blue-tint);
 }
 
-/* Sale Item Styles */
+/* ===== Vendas ===== */
 .sale-item {
     background: white;
-    border: 1px solid #e1e8ed;
-    border-radius: 6px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--line);
+    border-radius: 10px;
     padding: 12px 16px;
     margin-bottom: 8px;
     display: flex;
@@ -281,32 +396,39 @@ button {
     gap: 8px;
 }
 
+/* A cor da faixa lateral acompanha o status */
+.sale-item:has(.sale-status.paid)    { border-left-color: var(--green); }
+.sale-item:has(.sale-status.partial) { border-left-color: var(--blue); }
+.sale-item:has(.sale-status.pending) { border-left-color: var(--orange); }
+
 .sale-header {
     display: flex;
     gap: 12px;
     flex-wrap: wrap;
     align-items: center;
     padding-bottom: 8px;
-    border-bottom: 1px solid #ecf0f1;
+    border-bottom: 1px solid var(--line);
 }
 
 .sale-number {
-    font-weight: 700;
-    color: #3498db;
+    font-weight: 600;
+    color: var(--blue);
     font-size: 13px;
-    background: #eaf4fc;
+    background: var(--blue-tint);
     padding: 2px 8px;
-    border-radius: 4px;
+    border-radius: 6px;
 }
 
 .sale-date {
-    font-size: 12px;
-    color: #7f8c8d;
+    font-size: 13px;
+    color: var(--muted);
 }
 
 .sale-client {
+    font-family: var(--font-display);
     font-weight: 600;
-    color: #2c3e50;
+    font-size: 17px;
+    color: var(--navy);
     flex: 1;
     min-width: 150px;
 }
@@ -320,15 +442,17 @@ button {
 }
 
 .sale-amount {
-    color: #27ae60;
+    font-family: var(--font-display);
     font-weight: 600;
+    font-size: 18px;
+    color: var(--navy);
     min-width: 100px;
     text-align: right;
 }
 
 .sale-progress-container {
     height: 6px;
-    background-color: #ecf0f1;
+    background-color: var(--peach);
     border-radius: 3px;
     overflow: hidden;
     margin: 4px 0;
@@ -336,9 +460,13 @@ button {
 
 .sale-progress {
     height: 100%;
-    background: linear-gradient(90deg, #3498db, #27ae60);
+    background: var(--orange);
     border-radius: 3px;
     transition: width 0.3s ease;
+}
+
+.sale-progress-container:has(+ .sale-status.paid) .sale-progress {
+    background: var(--green);
 }
 
 .sale-status {
@@ -347,23 +475,14 @@ button {
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
+    letter-spacing: 0.04em;
     display: inline-block;
+    width: fit-content;
 }
 
-.sale-status.pending {
-    background-color: #fff3cd;
-    color: #856404;
-}
-
-.sale-status.paid {
-    background-color: #d4edda;
-    color: #155724;
-}
-
-.sale-status.partial {
-    background-color: #d6eaff;
-    color: #1a5fb4;
-}
+.sale-status.pending { background-color: var(--peach); color: #8A3A08; }
+.sale-status.paid    { background-color: var(--green-tint); color: #0F5C3B; }
+.sale-status.partial { background-color: var(--blue-tint); color: #00348A; }
 
 .sale-actions {
     display: flex;
@@ -373,83 +492,78 @@ button {
 }
 
 .payment-btn {
-    background-color: #27ae60;
+    background-color: var(--blue);
     color: white;
     padding: 6px 12px;
     font-size: 12px;
 }
 
 .payment-btn:hover {
-    background-color: #219653;
+    background-color: var(--blue-dark);
 }
 
 .toggle-btn {
-    background-color: #f39c12;
-    color: white;
+    background-color: var(--orange);
+    color: var(--navy);
     padding: 6px 10px;
     font-size: 12px;
 }
 
 .toggle-btn:hover {
-    background-color: #d35400;
+    background-color: #F07D33;
 }
 
-/* ===== Produto, pré-venda e pagamentos ===== */
 .sale-product {
-    color: #555;
-    font-size: 14px;
+    color: var(--text);
+    font-size: 15px;
     white-space: pre-line;
     overflow-wrap: anywhere;
 }
 
 .sale-item.is-preorder {
-    border-left: 4px solid #8e44ad;
-    background-color: #fbf7fd;
+    border-left-color: var(--navy);
+    background-color: #F4F7FD;
 }
 
 .badge-preorder {
-    background-color: #f0e3f7;
-    color: #6c3483;
+    border: 1px solid var(--navy);
+    color: var(--navy);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
-    padding: 2px 8px;
+    padding: 1px 8px;
     border-radius: 10px;
 }
 
 .confirm-btn {
-    background-color: #8e44ad;
+    background-color: var(--navy);
     color: white;
     padding: 6px 12px;
     font-size: 12px;
 }
 
 .confirm-btn:hover {
-    background-color: #6c3483;
-}
-
-.client-stats .stat.reserved {
-    background-color: #f0e3f7;
-    color: #6c3483;
+    background-color: #0A3070;
 }
 
 .sale-payments {
-    font-size: 13px;
-    color: #2c3e50;
+    font-size: 14px;
+    color: var(--text);
 }
 
 .sale-payments summary {
     cursor: pointer;
     font-weight: 600;
-    color: #3498db;
+    color: var(--blue);
     width: fit-content;
 }
 
 .payment-list {
     list-style: none;
     margin-top: 6px;
-    border: 1px solid #ecf0f1;
-    border-radius: 6px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
 }
 
 .payment-item {
@@ -460,11 +574,11 @@ button {
 }
 
 .payment-item + .payment-item {
-    border-top: 1px solid #ecf0f1;
+    border-top: 1px solid var(--line);
 }
 
 .payment-date {
-    color: #7f8c8d;
+    color: var(--muted);
     min-width: 85px;
 }
 
@@ -474,20 +588,48 @@ button {
 
 .payment-value {
     font-weight: 600;
-    color: #27ae60;
+    color: var(--green);
 }
 
 .payment-remove-btn {
     background: transparent;
-    color: #95a5a6;
+    color: var(--muted);
     padding: 2px 8px;
     font-size: 13px;
 }
 
 .payment-remove-btn:hover {
-    color: #e74c3c;
+    color: var(--red);
 }
 
+/* Filtros */
+.filter-buttons {
+    display: flex;
+    gap: 8px;
+    margin: 15px 0;
+    flex-wrap: wrap;
+}
+
+.filter-btn {
+    background-color: white;
+    color: var(--navy);
+    box-shadow: inset 0 0 0 1px var(--line);
+    padding: 8px 16px;
+    font-size: 13px;
+    border-radius: 20px;
+}
+
+.filter-btn:hover {
+    background-color: var(--peach);
+}
+
+.filter-btn.active {
+    background-color: var(--blue);
+    color: white;
+    box-shadow: none;
+}
+
+/* ===== Formulários ===== */
 .checkbox-label {
     display: flex;
     align-items: center;
@@ -499,50 +641,27 @@ button {
     width: 18px;
     height: 18px;
     padding: 0;
+    accent-color: var(--blue);
 }
 
 .form-hint {
     display: block;
     margin-top: 6px;
-    font-size: 12px;
-    color: #7f8c8d;
+    font-size: 13px;
+    color: var(--muted);
 }
 
+/* ===== Relatórios ===== */
 .report-subtitle {
     margin-top: 30px;
     margin-bottom: 5px;
     padding-bottom: 6px;
-    border-bottom: 1px solid #e1e8ed;
+    border-bottom: 1px solid var(--line);
 }
 
 #reports-section .report-note {
-    font-size: 13px;
-    color: #7f8c8d;
-}
-
-/* Filter Buttons */
-.filter-buttons {
-    display: flex;
-    gap: 8px;
-    margin: 15px 0;
-    flex-wrap: wrap;
-}
-
-.filter-btn {
-    background-color: #ecf0f1;
-    color: #2c3e50;
-    padding: 8px 16px;
-    font-size: 13px;
-    border-radius: 20px;
-}
-
-.filter-btn:hover {
-    background-color: #d5dbdb;
-}
-
-.filter-btn.active {
-    background-color: #3498db;
-    color: white;
+    font-size: 14px;
+    color: var(--muted);
 }
 
 #reports-section p {
@@ -551,20 +670,28 @@ button {
 }
 
 #pending-total {
-    color: #e74c3c;
+    color: var(--orange-ink);
     font-weight: 600;
 }
 
 #paid-total {
-    color: #27ae60;
+    color: var(--green);
     font-weight: 600;
 }
 
 #clear-data-btn {
     margin-top: 10px;
+    background: transparent;
+    color: var(--red);
+    box-shadow: inset 0 0 0 1.5px var(--red);
 }
 
-/* Modal Styles */
+#clear-data-btn:hover {
+    background-color: var(--red);
+    color: white;
+}
+
+/* ===== Modais ===== */
 .modal {
     display: none;
     position: fixed;
@@ -572,7 +699,7 @@ button {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.5);
+    background-color: rgba(3, 15, 40, 0.55);
     justify-content: center;
     align-items: center;
     padding: 15px;
@@ -580,14 +707,15 @@ button {
 }
 
 .modal-content {
-    background: white;
-    padding: 30px;
-    border-radius: 8px;
+    background: var(--cream);
+    padding: 28px;
+    border-radius: 14px;
+    border-top: 4px solid var(--orange);
     width: 100%;
     max-width: 400px;
     max-height: 100%;
     overflow-y: auto;
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 30px rgba(3, 15, 40, 0.25);
 }
 
 .form-group {
@@ -598,7 +726,7 @@ button {
     display: block;
     margin-bottom: 6px;
     font-weight: 600;
-    color: #2c3e50;
+    color: var(--navy);
 }
 
 .form-group select,
@@ -606,10 +734,12 @@ button {
 .form-group textarea {
     width: 100%;
     padding: 12px;
-    border: 1px solid #ddd;
-    border-radius: 4px;
+    border: 1px solid #DCCBBB;
+    border-radius: 8px;
     font-size: 16px;
     font-family: inherit;
+    background: white;
+    color: var(--text);
 }
 
 .form-group textarea {
@@ -620,8 +750,8 @@ button {
 .form-group input:focus,
 .form-group textarea:focus {
     outline: none;
-    border-color: #3498db;
-    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(0, 74, 173, 0.2);
 }
 
 .modal-actions {
@@ -632,71 +762,72 @@ button {
 }
 
 .btn-cancel {
-    background-color: #95a5a6;
-    color: white;
+    background-color: transparent;
+    color: var(--navy);
+    box-shadow: inset 0 0 0 1.5px #C9B8A8;
 }
 
 .btn-cancel:hover {
-    background-color: #7f8c8d;
+    background-color: var(--peach);
 }
 
 .btn-submit {
-    background-color: #27ae60;
+    background-color: var(--blue);
     color: white;
 }
 
 .btn-submit:hover {
-    background-color: #219653;
+    background-color: var(--blue-dark);
 }
 
 .btn-delete {
-    background-color: #e74c3c;
+    background-color: var(--red);
     color: white;
 }
 
 .btn-delete:hover {
-    background-color: #c0392b;
+    background-color: var(--red-dark);
 }
 
-/* Responsive */
+/* ===== Responsivo ===== */
 @media (max-width: 600px) {
     .container {
         padding: 15px;
     }
-    
+
     .client-item {
         flex-direction: column;
         align-items: flex-start;
     }
-    
+
     .client-stats {
         width: 100%;
         justify-content: flex-start;
     }
-    
+
     .sale-header {
         flex-direction: column;
         align-items: flex-start;
         gap: 6px;
     }
-    
+
     .sale-amount {
         text-align: left;
     }
-    
+
     .sale-actions {
         width: 100%;
         justify-content: flex-start;
     }
-    
+
     .filter-buttons {
         justify-content: center;
     }
-    
+
     .modal-actions {
         flex-direction: column;
     }
-    
+
     .modal-actions button {
         width: 100%;
     }
