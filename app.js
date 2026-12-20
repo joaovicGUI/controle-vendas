@@ -264,7 +264,11 @@ function renderSales() {
     btn.classList.toggle('active', btn.dataset.filter === currentFilter);
   });
 
-  filterSales(sales).forEach((sale) => {
+  // Mais recentes primeiro; se a data for igual, vale a ordem de cadastro (a última cadastrada vem antes)
+  const newestFirst = (x, y) =>
+    (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0) || sales.indexOf(y) - sales.indexOf(x);
+
+  [...filterSales(sales)].sort(newestFirst).forEach((sale) => {
     const originalIndex = sales.findIndex(s => s.id === sale.id);
     const client = clients.find(c => c.id === sale.clientId);
     const clientName = client ? client.name : 'Cliente removido';
