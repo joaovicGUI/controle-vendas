@@ -27,6 +27,35 @@ function escapeHtml(value) {
 }
 
 // Arredonda para centavos (evita erros como 0.1 + 0.2 = 0.30000000000000004)
+const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+function formatBRL(value) {
+  return BRL.format(Number(value) || 0);
+}
+
+const ICON_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+
+// Estado vazio: monograma discreto + mensagem (textContent: sem risco de HTML injetado)
+function buildEmptyState(message) {
+  const box = document.createElement('div');
+  box.className = 'empty-state';
+  const img = document.createElement('img');
+  img.src = 'logo-mark.svg';
+  img.alt = '';
+  img.width = 72;
+  img.height = 70;
+  const p = document.createElement('p');
+  p.textContent = message;
+  box.append(img, p);
+  return box;
+}
+
+const EMPTY_SALES_MESSAGES = {
+  all: 'Nenhuma venda registrada ainda. Toque em \u201C+ Nova Venda\u201D para registrar a primeira.',
+  pending: 'Nenhuma venda pendente. Está tudo em dia!',
+  paid: 'Nenhuma venda paga ainda.',
+  preorder: 'Nenhuma pré-venda no momento.'
+};
+
 function round2(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
 }
@@ -135,15 +164,19 @@ function renderClients() {
       </div>
       <div class="client-stats">
         <span class="stat">Compras: ${stats.purchaseCount}</span>
-        <span class="stat total">Total: R$ ${stats.totalValue.toFixed(2)}</span>
-        <span class="stat paid">Pago: R$ ${stats.totalPaid.toFixed(2)}</span>
-        <span class="stat pending">A receber: R$ ${stats.totalPending.toFixed(2)}</span>
+        <span class="stat total">Total: ${formatBRL(stats.totalValue)}</span>
+        <span class="stat paid">Pago: ${formatBRL(stats.totalPaid)}</span>
+        <span class="stat pending">A receber: ${formatBRL(stats.totalPending)}</span>
         ${stats.reservationCount > 0 ? `<span class="stat reserved">Reservas: ${stats.reservationCount}</span>` : ''}
       </div>
-      <button class="edit-btn" data-action="edit-client" data-id="${escapeHtml(client.id)}">✏️ Editar</button>
+      <button class="edit-btn" data-action="edit-client" data-id="${escapeHtml(client.id)}">${ICON_EDIT} Editar</button>
     `;
     clientsList.appendChild(div);
   });
+
+  if (sortedClients.length === 0) {
+    clientsList.appendChild(buildEmptyState('Nenhum cliente cadastrado. Use \u201C+ Novo Cliente\u201D para cadastrar o primeiro.'));
+  }
 }
 
 function filterSales(sales) {
@@ -168,10 +201,10 @@ function buildPaymentsHtml(sale) {
       <li class="payment-item">
         <span class="payment-date">${formatDateOnly(p.date)}</span>
         <span class="payment-method">${escapeHtml(PAYMENT_METHODS[p.method] || PAYMENT_METHODS.unknown)}</span>
-        <span class="payment-value">R$ ${p.amount.toFixed(2)}</span>
+        <span class="payment-value">${formatBRL(p.amount)}</span>
         <button type="button" class="payment-remove-btn" data-action="remove-payment"
                 data-sale-id="${escapeHtml(sale.id)}" data-payment-id="${escapeHtml(p.id)}"
-                aria-label="Remover pagamento de R$ ${p.amount.toFixed(2)}">✕</button>
+                aria-label="Remover pagamento de ${formatBRL(p.amount)}">✕</button>
       </li>`)
     .join('');
 
@@ -206,7 +239,7 @@ function renderSales() {
       statusText = 'Pago';
       statusClass = 'paid';
     } else if (sale.amountPaid > 0) {
-      statusText = `Parcial (R$ ${sale.amountPaid.toFixed(2)} / R$ ${sale.amount.toFixed(2)})`;
+      statusText = 'Parcial';
       statusClass = 'partial';
     } else {
       statusText = 'Pendente';
@@ -215,32 +248,54 @@ function renderSales() {
 
     const div = document.createElement('div');
     div.className = `sale-item${sale.preorder ? ' is-preorder' : ''}`;
+    const idx = originalIndex;
+    const primaryAction = sale.preorder
+      ? `<button class="confirm-btn" data-action="confirm-preorder" data-index="${idx}">Confirmar Venda</button>`
+      : (!isFullyPaid ? `<button class="payment-btn" data-action="payment" data-index="${idx}">Registrar Pagamento</button>` : '');
+    const secondaryActions = [
+      sale.preorder && !isFullyPaid ? `<button class="payment-btn is-secondary" data-action="payment" data-index="${idx}">Registrar Pagamento</button>` : '',
+      !isFullyPaid ? `<button class="toggle-btn" data-action="pay-full" data-index="${idx}">Quitar restante</button>` : '',
+      `<button class="edit-btn" data-action="edit-sale" data-index="${idx}">${ICON_EDIT} Editar</button>`
+    ].join('');
+    const progressNote = !isFullyPaid
+      ? `<div class="sale-progress-note"><span>Recebido <strong>${formatBRL(sale.amountPaid)}</strong></span><span>Falta <strong>${formatBRL(remaining)}</strong></span></div>`
+      : '';
+
     div.innerHTML = `
       <div class="sale-header">
-        <span class="sale-number">#${escapeHtml(sale.number)}</span>
-        ${sale.preorder ? '<span class="badge-preorder">Pré-venda</span>' : ''}
-        <span class="sale-date">${formatDate(sale.date)}</span>
-        <span class="sale-client">${escapeHtml(clientName)}</span>
+        <div class="sale-title">
+          <span class="sale-client">${escapeHtml(clientName)}</span>
+          ${sale.preorder ? '<span class="badge-preorder">Pré-venda</span>' : ''}
+        </div>
+        <div class="sale-meta">
+          <span class="sale-number">#${escapeHtml(sale.number)}</span>
+          <span class="sale-date">${formatDate(sale.date)}</span>
+        </div>
       </div>
       ${sale.product ? `<div class="sale-product">${escapeHtml(sale.product)}</div>` : ''}
       <div class="sale-main">
-        <span class="sale-total-label">Total</span>
-        <span class="sale-amount">R$ ${sale.amount.toFixed(2)}</span>
+        <div class="sale-total">
+          <span class="sale-total-label">Total</span>
+          <span class="sale-amount">${formatBRL(sale.amount)}</span>
+        </div>
+        <span class="sale-status ${statusClass}">${statusText}</span>
       </div>
       <div class="sale-progress-container">
         <div class="sale-progress" style="width: ${progress}%"></div>
       </div>
-      <span class="sale-status ${statusClass}">${statusText}</span>
+      ${progressNote}
       ${buildPaymentsHtml(sale)}
       <div class="sale-actions">
-        ${sale.preorder ? `<button class="confirm-btn" data-action="confirm-preorder" data-index="${originalIndex}">Confirmar Venda</button>` : ''}
-        ${!isFullyPaid ? `<button class="payment-btn" data-action="payment" data-index="${originalIndex}">Registrar Pagamento</button>` : ''}
-        ${!isFullyPaid ? `<button class="toggle-btn" data-action="pay-full" data-index="${originalIndex}">Quitar Restante</button>` : ''}
-        <button class="edit-btn" data-action="edit-sale" data-index="${originalIndex}">✏️ Editar</button>
+        ${primaryAction}
+        <div class="sale-actions-secondary">${secondaryActions}</div>
       </div>
     `;
     salesList.appendChild(div);
   });
+
+  if (!salesList.children.length) {
+    salesList.appendChild(buildEmptyState(EMPTY_SALES_MESSAGES[currentFilter] || EMPTY_SALES_MESSAGES.all));
+  }
 }
 
 function renderReports() {
@@ -254,11 +309,11 @@ function renderReports() {
   const reservedValue = round2(preorders.reduce((sum, s) => sum + s.amount, 0));
   const reservedPaid = round2(preorders.reduce((sum, s) => sum + s.amountPaid, 0));
 
-  document.getElementById('pending-total').textContent = `Total a Receber: R$ ${totalPending.toFixed(2)}`;
-  document.getElementById('paid-total').textContent = `Total Recebido: R$ ${totalPaid.toFixed(2)}`;
+  document.getElementById('pending-total').textContent = `Total a Receber: ${formatBRL(totalPending)}`;
+  document.getElementById('paid-total').textContent = `Total Recebido: ${formatBRL(totalPaid)}`;
   document.getElementById('preorder-count').textContent = `Reservas em aberto: ${preorders.length}`;
-  document.getElementById('preorder-total').textContent = `Valor reservado: R$ ${reservedValue.toFixed(2)}`;
-  document.getElementById('preorder-paid').textContent = `Sinal já recebido: R$ ${reservedPaid.toFixed(2)}`;
+  document.getElementById('preorder-total').textContent = `Valor reservado: ${formatBRL(reservedValue)}`;
+  document.getElementById('preorder-paid').textContent = `Sinal já recebido: ${formatBRL(reservedPaid)}`;
 }
 
 function renderAll() {
@@ -451,7 +506,7 @@ function handleSaleSubmit(e) {
     const sale = sales.find(s => s.id === saleId);
     if (sale) {
       if (amount < sale.amountPaid) {
-        alert(`O valor da venda não pode ser menor que o já pago (R$ ${sale.amountPaid.toFixed(2)}). Remova ou ajuste os pagamentos antes.`);
+        alert(`O valor da venda não pode ser menor que o já pago (${formatBRL(sale.amountPaid)}). Remova ou ajuste os pagamentos antes.`);
         return;
       }
       sale.clientId = clientId;
@@ -496,7 +551,7 @@ function openSaleEditModal(saleIndex) {
   deleteBtn.style.display = 'inline-flex';
   deleteBtn.onclick = () => {
     const warning = sale.amountPaid > 0
-      ? `\n\nATENÇÃO: os pagamentos registrados (R$ ${sale.amountPaid.toFixed(2)}) também serão apagados.`
+      ? `\n\nATENÇÃO: os pagamentos registrados (${formatBRL(sale.amountPaid)}) também serão apagados.`
       : '';
     if (confirm(`Excluir esta venda?${warning}`)) {
       deleteSale(saleIndex);
@@ -540,11 +595,11 @@ function openPaymentModal(saleIndex, { fillRemaining = false } = {}) {
   const dateInput = document.getElementById('payment-date');
   
   document.getElementById('payment-sale-index').value = saleIndex;
-  document.getElementById('payment-client').textContent = `Venda #${sale.number} - R$ ${sale.amount.toFixed(2)}`;
-  document.getElementById('payment-remaining').textContent = `Restante: R$ ${remaining.toFixed(2)}`;
+  document.getElementById('payment-client').textContent = `Venda #${sale.number} - ${formatBRL(sale.amount)}`;
+  document.getElementById('payment-remaining').textContent = `Restante: ${formatBRL(remaining)}`;
   amountInput.value = fillRemaining ? remaining.toFixed(2) : '';
   amountInput.max = remaining;
-  amountInput.placeholder = `Máx: R$ ${remaining.toFixed(2)}`;
+  amountInput.placeholder = `Máx: ${formatBRL(remaining)}`;
   dateInput.value = today;
   dateInput.max = today; // não permite data futura
   document.getElementById('payment-method').value = DEFAULT_PAYMENT_METHOD;
@@ -582,7 +637,7 @@ function handlePaymentSubmit(e) {
   
   const remaining = getRemaining(sale);
   if (amount > remaining) {
-    alert(`Valor excede o restante (R$ ${remaining.toFixed(2)}).`);
+    alert(`Valor excede o restante (${formatBRL(remaining)}).`);
     return;
   }
   
@@ -599,7 +654,7 @@ function removePayment(saleId, paymentId) {
   const payment = sale && sale.payments.find(p => p.id === paymentId);
   if (!payment) return;
   
-  if (!confirm(`Remover o pagamento de R$ ${payment.amount.toFixed(2)} (${formatDateOnly(payment.date)})?`)) return;
+  if (!confirm(`Remover o pagamento de ${formatBRL(payment.amount)} (${formatDateOnly(payment.date)})?`)) return;
   
   sale.payments = sale.payments.filter(p => p.id !== paymentId);
   sale.amountPaid = sumPayments(sale.payments);

@@ -49,7 +49,7 @@ body {
 .container {
     max-width: 800px;
     margin: 0 auto;
-    padding: 20px;
+    padding: 20px 20px 96px; /* espaço para o botão flutuante não cobrir o último card */
 }
 
 [hidden] {
@@ -92,15 +92,39 @@ button {
     outline-offset: 2px;
 }
 
-#add-client-btn, #add-sale-btn {
+#add-client-btn {
     background-color: var(--blue);
     color: white;
     margin-bottom: 15px;
     padding: 11px 20px;
 }
 
-#add-client-btn:hover, #add-sale-btn:hover {
+#add-client-btn:hover {
     background-color: var(--blue-dark);
+}
+
+/* Botão flutuante: registrar venda fica sempre ao alcance do polegar */
+#add-sale-btn {
+    position: fixed;
+    right: max(16px, calc((100vw - 800px) / 2 + 16px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 800;
+    margin: 0;
+    padding: 14px 22px;
+    border-radius: 999px;
+    background-color: var(--orange);
+    color: var(--navy);
+    font-size: 16px;
+    box-shadow: 0 6px 18px rgba(6, 33, 79, 0.35);
+}
+
+#add-sale-btn:hover {
+    background-color: #F07D33;
+}
+
+#add-sale-btn:focus-visible {
+    outline-color: var(--navy);
+    outline-offset: 3px;
 }
 
 #clients-list, #sales-list {
@@ -108,8 +132,7 @@ button {
 }
 
 /* Estado vazio: monograma discreto + orientação */
-#clients-list:empty,
-#sales-list:empty {
+.empty-state {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -119,18 +142,12 @@ button {
     color: var(--muted);
 }
 
-#clients-list:empty::before,
-#sales-list:empty::before {
-    content: '';
+.empty-state img {
     width: 72px;
-    height: 70px;
-    background: url('logo-mark.svg') center / contain no-repeat;
+    height: auto;
     filter: grayscale(1) contrast(0.6) brightness(1.5);
     opacity: 0.35;
 }
-
-#sales-list:empty::after { content: 'Nenhuma venda para mostrar. Use \201C+ Nova Venda\201D\20 para registrar.'; }
-#clients-list:empty::after { content: 'Nenhum cliente cadastrado. Use \201C+ Novo Cliente\201D\20 para cadastrar o primeiro.'; }
 
 /* ===== Cabeçalho e menu de navegação ===== */
 .app-header {
@@ -374,6 +391,9 @@ button {
 }
 
 .edit-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
     background-color: transparent;
     color: var(--blue);
     box-shadow: inset 0 0 0 1.5px var(--blue);
@@ -406,37 +426,46 @@ button {
 
 .sale-header {
     display: flex;
-    gap: 12px;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 4px 12px;
     flex-wrap: wrap;
+}
+
+.sale-title {
+    display: flex;
     align-items: center;
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--line);
-}
-
-.sale-number {
-    font-weight: 600;
-    color: var(--blue);
-    font-size: 13px;
-    background: var(--blue-tint);
-    padding: 2px 8px;
-    border-radius: 6px;
-}
-
-.sale-date {
-    font-size: 13px;
-    color: var(--muted);
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
 }
 
 .sale-client {
     font-family: var(--font-display);
     font-weight: 600;
-    font-size: 17px;
+    font-size: 19px;
+    line-height: 1.25;
     color: var(--navy);
-    flex: 1;
-    min-width: 150px;
+}
+
+.sale-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
 }
 
 .sale-main {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+}
+
+.sale-total {
     display: flex;
     align-items: baseline;
     gap: 8px;
@@ -460,7 +489,6 @@ button {
     background-color: var(--peach);
     border-radius: 3px;
     overflow: hidden;
-    margin: 4px 0;
 }
 
 .sale-progress {
@@ -470,53 +498,86 @@ button {
     transition: width 0.3s ease;
 }
 
-.sale-progress-container:has(+ .sale-status.paid) .sale-progress {
+.sale-item:has(.sale-status.paid) .sale-progress {
     background: var(--green);
 }
 
+.sale-progress-note {
+    display: flex;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.sale-progress-note strong {
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+
 .sale-status {
-    padding: 4px 10px;
+    padding: 4px 12px;
     border-radius: 12px;
     font-size: 12px;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    display: inline-block;
-    width: fit-content;
 }
 
 .sale-status.pending { background-color: var(--peach); color: #8A3A08; }
 .sale-status.paid    { background-color: var(--green-tint); color: #0F5C3B; }
 .sale-status.partial { background-color: var(--blue-tint); color: #00348A; }
 
+/* Ações: uma principal em destaque, as demais discretas */
 .sale-actions {
     display: flex;
-    gap: 8px;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
     margin-top: 4px;
+}
+
+.sale-actions-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.payment-btn,
+.confirm-btn {
+    padding: 10px 18px;
+    font-size: 14px;
 }
 
 .payment-btn {
     background-color: var(--blue);
     color: white;
-    padding: 6px 12px;
-    font-size: 12px;
 }
 
 .payment-btn:hover {
     background-color: var(--blue-dark);
 }
 
-.toggle-btn {
-    background-color: var(--orange);
-    color: var(--navy);
-    padding: 6px 10px;
-    font-size: 12px;
+/* Botões secundários do card: sem fundo, só texto */
+.payment-btn.is-secondary,
+.toggle-btn,
+.sale-actions .edit-btn {
+    padding: 8px 10px;
+    font-size: 13px;
+    background: transparent;
+    box-shadow: none;
 }
 
-.toggle-btn:hover {
-    background-color: #F07D33;
-}
+.payment-btn.is-secondary { color: var(--blue); }
+.toggle-btn { color: var(--orange-ink); }
+.sale-actions .edit-btn { color: var(--muted); }
+
+.payment-btn.is-secondary:hover { background-color: var(--blue-tint); }
+.toggle-btn:hover { background-color: var(--peach); }
+.sale-actions .edit-btn:hover { background-color: #F3ECE5; color: var(--navy); }
 
 .sale-product {
     color: var(--text);
@@ -545,8 +606,6 @@ button {
 .confirm-btn {
     background-color: var(--berry);
     color: white;
-    padding: 6px 12px;
-    font-size: 12px;
 }
 
 .confirm-btn:hover {
@@ -798,7 +857,7 @@ button {
 /* ===== Responsivo ===== */
 @media (max-width: 600px) {
     .container {
-        padding: 15px;
+        padding: 15px 15px 96px;
     }
 
     .client-item {
@@ -811,15 +870,14 @@ button {
         justify-content: flex-start;
     }
 
-    .sale-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
+    .sale-actions > .payment-btn,
+    .sale-actions > .confirm-btn {
+        flex: 1 1 100%;
+        padding: 12px 18px;
     }
 
-    .sale-actions {
-        width: 100%;
-        justify-content: flex-start;
+    .sale-actions-secondary {
+        margin-left: 0;
     }
 
     .filter-buttons {
