@@ -224,7 +224,8 @@ function renderSales() {
       </div>
       ${sale.product ? `<div class="sale-product">${escapeHtml(sale.product)}</div>` : ''}
       <div class="sale-main">
-        <span class="sale-amount">Total: R$ ${sale.amount.toFixed(2)}</span>
+        <span class="sale-total-label">Total</span>
+        <span class="sale-amount">R$ ${sale.amount.toFixed(2)}</span>
       </div>
       <div class="sale-progress-container">
         <div class="sale-progress" style="width: ${progress}%"></div>
