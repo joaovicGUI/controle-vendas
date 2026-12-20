@@ -32,6 +32,7 @@ function formatBRL(value) {
   return BRL.format(Number(value) || 0);
 }
 
+const ICON_WHATSAPP = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 21l1.6-4.7A8.5 8.5 0 1 1 8 19.6z"/><path d="M9 9.5c.3 2 2.5 4.2 4.5 4.5l1.2-1.2-1.8-1-.8.6c-.7-.3-1.5-1.1-1.8-1.8l.6-.8-1-1.8z"/></svg>';
 const ICON_EDIT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
 
 // Estado vazio: monograma discreto + mensagem (textContent: sem risco de HTML injetado)
@@ -55,6 +56,35 @@ const EMPTY_SALES_MESSAGES = {
   paid: 'Nenhuma venda paga ainda.',
   preorder: 'Nenhuma pré-venda no momento.'
 };
+
+// Iniciais do nome para o avatar: primeira e última palavra ("Maria da Silva" -> "MS")
+function getInitials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  const first = parts[0][0];
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+  return (first + last).toUpperCase();
+}
+
+// Telefone -> número do WhatsApp com DDI do Brasil (55). Retorna '' se parecer inválido.
+function getWhatsappNumber(phone) {
+  let digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('0')) digits = digits.replace(/^0+/, '');
+  if (digits.length === 10 || digits.length === 11) digits = '55' + digits;
+  return /^55\d{10,11}$/.test(digits) ? digits : '';
+}
+
+function buildWhatsappUrl(client, pending) {
+  const number = getWhatsappNumber(client.phone);
+  if (!number) return '';
+  let url = `https://wa.me/${number}`;
+  if (pending > 0) {
+    const firstName = client.name.trim().split(/\s+/)[0];
+    const text = `Olá, ${firstName}! Tudo bem? Passando para lembrar que há ${formatBRL(pending)} em aberto na Cristiane Lima Moda Fashion. Qualquer dúvida, estou à disposição!`;
+    url += `?text=${encodeURIComponent(text)}`;
+  }
+  return url;
+}
 
 function round2(value) {
   return Math.round((Number(value) || 0) * 100) / 100;
@@ -157,19 +187,27 @@ function renderClients() {
     const stats = getClientStats(client.id, sales);
     const div = document.createElement('div');
     div.className = 'client-item';
+    const whatsappUrl = buildWhatsappUrl(client, stats.totalPending);
+    const whatsappLabel = stats.totalPending > 0 ? 'Cobrar' : 'WhatsApp';
+    const purchaseText = stats.purchaseCount === 1 ? '1 compra' : `${stats.purchaseCount} compras`;
     div.innerHTML = `
+      <div class="client-avatar" aria-hidden="true">${escapeHtml(getInitials(client.name))}</div>
       <div class="client-info">
         <strong>${escapeHtml(client.name)}</strong>
         <span class="client-phone">${escapeHtml(client.phone) || '(sem telefone)'}</span>
+        <div class="client-stats">
+          <span class="client-money">
+            <span>Pago <strong class="money-paid">${formatBRL(stats.totalPaid)}</strong></span>
+            <span>A receber <strong class="${stats.totalPending > 0 ? 'money-pending' : ''}">${formatBRL(stats.totalPending)}</strong></span>
+          </span>
+          <span class="client-count">${purchaseText}</span>
+          ${stats.reservationCount > 0 ? `<span class="stat reserved">${stats.reservationCount === 1 ? '1 reserva' : `${stats.reservationCount} reservas`}</span>` : ''}
+        </div>
       </div>
-      <div class="client-stats">
-        <span class="stat">Compras: ${stats.purchaseCount}</span>
-        <span class="stat total">Total: ${formatBRL(stats.totalValue)}</span>
-        <span class="stat paid">Pago: ${formatBRL(stats.totalPaid)}</span>
-        <span class="stat pending">A receber: ${formatBRL(stats.totalPending)}</span>
-        ${stats.reservationCount > 0 ? `<span class="stat reserved">Reservas: ${stats.reservationCount}</span>` : ''}
+      <div class="client-actions">
+        ${whatsappUrl ? `<a class="whatsapp-btn" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" aria-label="${whatsappLabel} ${escapeHtml(client.name)} pelo WhatsApp">${ICON_WHATSAPP} ${whatsappLabel}</a>` : ''}
+        <button class="edit-btn" data-action="edit-client" data-id="${escapeHtml(client.id)}">${ICON_EDIT} Editar</button>
       </div>
-      <button class="edit-btn" data-action="edit-client" data-id="${escapeHtml(client.id)}">${ICON_EDIT} Editar</button>
     `;
     clientsList.appendChild(div);
   });

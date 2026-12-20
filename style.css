@@ -325,13 +325,27 @@ button {
     background: white;
     border: 1px solid var(--line);
     border-radius: 10px;
-    padding: 12px 16px;
+    padding: 14px 16px;
     margin-bottom: 8px;
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-    justify-content: space-between;
+    gap: 14px;
+}
+
+.client-avatar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: var(--blue);
+    color: var(--peach);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 18px;
+    letter-spacing: 0.02em;
 }
 
 .client-info {
@@ -339,12 +353,13 @@ button {
     flex-direction: column;
     gap: 2px;
     flex: 1;
-    min-width: 150px;
+    min-width: 0;
 }
 
-.client-info strong {
+.client-info > strong {
     font-family: var(--font-display);
     font-size: 18px;
+    line-height: 1.25;
     color: var(--navy);
 }
 
@@ -355,39 +370,64 @@ button {
 
 .client-stats {
     display: flex;
-    gap: 8px;
     flex-wrap: wrap;
     align-items: center;
+    gap: 4px 14px;
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--muted);
 }
 
-.client-stats .stat {
-    font-size: 12px;
-    padding: 2px 10px;
-    border-radius: 10px;
-    background-color: var(--peach);
-    color: var(--navy);
-    font-weight: 500;
+.client-money {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 14px;
 }
 
-.client-stats .stat.total {
-    background-color: var(--blue);
-    color: white;
+.client-money strong {
+    font-weight: 600;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
 }
 
-.client-stats .stat.paid {
-    background-color: var(--green);
-    color: white;
-}
-
-.client-stats .stat.pending {
-    background-color: var(--orange-ink);
-    color: white;
-}
+.client-money .money-paid { color: var(--green); }
+.client-money .money-pending { color: var(--orange-ink); }
 
 .client-stats .stat.reserved {
-    background-color: transparent;
+    padding: 1px 10px;
+    border-radius: 10px;
     border: 1px solid var(--berry);
     color: var(--berry);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.client-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    flex: none;
+}
+
+.whatsapp-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--green);
+    box-shadow: inset 0 0 0 1.5px var(--green);
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.whatsapp-btn:hover {
+    background-color: var(--green);
+    color: white;
 }
 
 .edit-btn {
@@ -821,9 +861,22 @@ button {
 
 .modal-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: 10px;
-    justify-content: flex-end;
     margin-top: 20px;
+}
+
+/* Salvar ocupa a linha de cima; Cancelar e Excluir ficam abaixo, mais discretos */
+.modal-actions .btn-submit {
+    order: -1;
+    flex: 1 1 100%;
+    padding: 13px 18px;
+    font-size: 15px;
+}
+
+.modal-actions .btn-cancel,
+.modal-actions .btn-delete {
+    flex: 1 1 0;
 }
 
 .btn-cancel {
@@ -846,12 +899,33 @@ button {
 }
 
 .btn-delete {
+    background-color: transparent;
+    color: var(--red);
+    box-shadow: inset 0 0 0 1.5px var(--red);
+}
+
+.btn-delete:hover {
     background-color: var(--red);
     color: white;
 }
 
-.btn-delete:hover {
-    background-color: var(--red-dark);
+/* Janelas (modais): animação de entrada, respeitando quem prefere menos movimento */
+@keyframes modal-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: none; }
+}
+
+@keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to   { transform: none; }
+}
+
+.modal-content {
+    animation: modal-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .modal-content { animation: none !important; }
 }
 
 /* ===== Responsivo ===== */
@@ -861,13 +935,44 @@ button {
     }
 
     .client-item {
-        flex-direction: column;
+        flex-wrap: wrap;
         align-items: flex-start;
     }
 
-    .client-stats {
-        width: 100%;
-        justify-content: flex-start;
+    .client-info {
+        flex: 1 1 calc(100% - 70px);
+    }
+
+    .client-actions {
+        flex: 1 1 100%;
+        flex-direction: row;
+        justify-content: flex-end;
+        padding-top: 10px;
+        border-top: 1px solid var(--line);
+    }
+
+    /* Modais viram "bottom sheet": sobem da base da tela */
+    .modal {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    .modal-content {
+        max-width: 100%;
+        max-height: 92%;
+        border-radius: 20px 20px 0 0;
+        padding: 12px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+        animation: sheet-up 0.25s ease-out;
+    }
+
+    .modal-content::before {
+        content: '';
+        display: block;
+        width: 40px;
+        height: 4px;
+        border-radius: 2px;
+        background: #DCCBBB;
+        margin: 0 auto 16px;
     }
 
     .sale-actions > .payment-btn,
@@ -884,11 +989,4 @@ button {
         justify-content: center;
     }
 
-    .modal-actions {
-        flex-direction: column;
-    }
-
-    .modal-actions button {
-        width: 100%;
-    }
 }
