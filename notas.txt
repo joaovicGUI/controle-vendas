@@ -1,8 +1,0 @@
-A main page tem que ser mostrando as vendas.
-
-Criar um botao, que ao clicar abra um menu lateral contendo as abas (Clientes, Vendas, Relatorios). 
-
-Na aba de relatorios da pra trabalhar mais.
-
-
-Quero colocar a idendidade visual da loja no app. O app ira deixar de se chamar Controle de Vendas.
