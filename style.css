@@ -776,7 +776,38 @@ button {
 
 .report-card-pending  { border-top-color: var(--orange); }
 .report-card-paid     { border-top-color: var(--green); }
-.report-card-reserved { border-top-color: var(--berry); grid-column: 1 / -1; }
+.report-card-reserved { border-top-color: var(--berry); }
+.report-card-sold     { border-top-color: var(--blue); }
+
+.year-picker {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 36px 0 12px;
+    padding: 8px;
+    background: var(--blue-tint);
+    border-radius: 12px;
+}
+.year-picker h3 { margin: 0; }
+.year-picker button {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 24px;
+    background: white;
+    color: var(--blue);
+}
+.year-picker button:disabled { opacity: 0.35; cursor: default; }
+
+.debt-since {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--orange-ink);
+    background: var(--peach);
+    border-radius: 10px;
+    padding: 0 8px;
+}
+.more-debtors summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--blue); }
 
 .report-card-label {
     font-size: 14px;
@@ -931,8 +962,7 @@ button {
 }
 
 @media (min-width: 640px) {
-    .report-cards { grid-template-columns: repeat(3, 1fr); }
-    .report-card-reserved { grid-column: auto; }
+    .report-card-value { font-size: 30px; }
 }
 
 /* ===== Modais ===== */

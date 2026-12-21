@@ -14,7 +14,7 @@ Aplicativo simples para controlar vendas de roupas com pagamento via PIX, contro
 - Status de venda: Pendente, Parcial ou Pago
 - Barra de progresso visual em cada venda
 - Filtro de vendas: Todas, Pendentes, Pagas ou Pré-vendas
-- Relatórios: Total a Receber e Total Recebido
+- Relatórios: total a receber e devedores (todos os anos), além de vendido, recebido, gráfico e formas de pagamento por ano
 - Estatísticas por cliente: número de compras, total gasto, pago e a receber
 - Edição e exclusão de clientes e vendas
 - Limpeza completa de dados
