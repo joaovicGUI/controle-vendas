@@ -76,13 +76,18 @@
 
         <section id="reports-section" data-view="relatorios" hidden>
             <h2>Relatórios</h2>
+            <div class="year-filter" id="year-filter" role="group" aria-label="Ano do relatório"></div>
 
-            <p class="report-note">Situação atual, somando todos os anos.</p>
             <div class="report-cards">
                 <div class="report-card report-card-pending">
                     <span class="report-card-label">A receber</span>
                     <strong class="report-card-value" id="pending-total">R$ 0,00</strong>
                     <span class="report-card-note" id="pending-note"></span>
+                </div>
+                <div class="report-card report-card-paid">
+                    <span class="report-card-label">Recebido</span>
+                    <strong class="report-card-value" id="paid-total">R$ 0,00</strong>
+                    <span class="report-card-note">Vendas confirmadas</span>
                 </div>
                 <div class="report-card report-card-reserved">
                     <span class="report-card-label">Reservas</span>
@@ -90,33 +95,17 @@
                     <span class="report-card-note" id="preorder-note">Nenhuma reserva</span>
                 </div>
             </div>
-
-            <h3 class="report-subtitle">Quem mais deve</h3>
-            <div id="top-debtors"></div>
-
-            <div class="year-picker">
-                <button type="button" id="year-prev" aria-label="Ano anterior">&lsaquo;</button>
-                <h3 aria-live="polite">Ano de <span id="report-year"></span></h3>
-                <button type="button" id="year-next" aria-label="Próximo ano">&rsaquo;</button>
-            </div>
-            <div class="report-cards">
-                <div class="report-card report-card-sold">
-                    <span class="report-card-label">Vendido no ano</span>
-                    <strong class="report-card-value" id="sold-total">R$ 0,00</strong>
-                    <span class="report-card-note" id="sold-note"></span>
-                </div>
-                <div class="report-card report-card-paid">
-                    <span class="report-card-label">Recebido no ano</span>
-                    <strong class="report-card-value" id="paid-total">R$ 0,00</strong>
-                    <span class="report-card-note" id="paid-note"></span>
-                </div>
-            </div>
+            <p class="report-note">Reservas ainda não confirmadas não entram em "A receber" nem em "Recebido".</p>
 
             <h3 class="report-subtitle">Recebido por mês</h3>
             <div id="monthly-chart"></div>
 
             <h3 class="report-subtitle">Formas de pagamento</h3>
             <div id="method-breakdown"></div>
+
+            <h3 class="report-subtitle">Quem mais deve</h3>
+            <p class="report-note">Soma as dívidas de todos os anos.</p>
+            <div id="top-debtors"></div>
 
             <div class="danger-zone">
                 <h3>Zona de perigo</h3>

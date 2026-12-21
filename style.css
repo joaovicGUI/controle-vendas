@@ -715,7 +715,8 @@ button {
     flex-wrap: wrap;
 }
 
-.filter-btn {
+.filter-btn,
+.year-btn {
     background-color: white;
     color: var(--navy);
     box-shadow: inset 0 0 0 1px var(--line);
@@ -724,11 +725,13 @@ button {
     border-radius: 20px;
 }
 
-.filter-btn:hover {
+.filter-btn:hover,
+.year-btn:hover {
     background-color: var(--peach);
 }
 
-.filter-btn.active {
+.filter-btn.active,
+.year-btn.active {
     background-color: var(--blue);
     color: white;
     box-shadow: none;
@@ -776,38 +779,7 @@ button {
 
 .report-card-pending  { border-top-color: var(--orange); }
 .report-card-paid     { border-top-color: var(--green); }
-.report-card-reserved { border-top-color: var(--berry); }
-.report-card-sold     { border-top-color: var(--blue); }
-
-.year-picker {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin: 36px 0 12px;
-    padding: 8px;
-    background: var(--blue-tint);
-    border-radius: 12px;
-}
-.year-picker h3 { margin: 0; }
-.year-picker button {
-    min-width: 44px;
-    min-height: 44px;
-    font-size: 24px;
-    background: white;
-    color: var(--blue);
-}
-.year-picker button:disabled { opacity: 0.35; cursor: default; }
-
-.debt-since {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--orange-ink);
-    background: var(--peach);
-    border-radius: 10px;
-    padding: 0 8px;
-}
-.more-debtors summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--blue); }
+.report-card-reserved { border-top-color: var(--berry); grid-column: 1 / -1; }
 
 .report-card-label {
     font-size: 14px;
@@ -850,6 +822,24 @@ button {
     color: var(--muted);
 }
 
+.year-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.debt-since {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--orange-ink);
+    background: var(--peach);
+    border-radius: 10px;
+    padding: 0 8px;
+}
+.more-debtors summary { cursor: pointer; padding: 10px 0; font-weight: 600; color: var(--blue); }
+
 /* Gráfico de barras (SVG) */
 .monthly-chart {
     display: block;
@@ -865,8 +855,9 @@ button {
 .chart-value,
 .chart-month {
     font-family: var(--font-body);
-    text-anchor: middle;
 }
+
+.chart-month { text-anchor: middle; }
 
 .chart-value { font-size: 10px; font-weight: 600; fill: var(--navy); }
 .chart-month { font-size: 11px; fill: var(--muted); }
@@ -962,7 +953,8 @@ button {
 }
 
 @media (min-width: 640px) {
-    .report-card-value { font-size: 30px; }
+    .report-cards { grid-template-columns: repeat(3, 1fr); }
+    .report-card-reserved { grid-column: auto; }
 }
 
 /* ===== Modais ===== */

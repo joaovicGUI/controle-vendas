@@ -417,29 +417,26 @@ function buildMonthlyChart(sales) {
     return reportEmpty(`Nenhum pagamento em ${reportYear}.`) + undatedNote(undated);
   }
 
-  // Dois semestres na mesma escala: 12 barras numa linha só não caberiam no celular
-  const W = 340, baseY = 140, topY = 26, pad = 8;
-  const slot = (W - pad * 2) / 6;
-  const barW = 30;
-  const drawHalf = (half) => {
-  const bars = half.map((m, i) => {
+  const W = 340, baseY = 150, topY = 58, pad = 4;
+  const slot = (W - pad * 2) / months.length;
+  const barW = 18;
+  const bars = months.map((m, i) => {
     const h = m.total > 0 ? Math.max(3, (m.total / max) * (baseY - topY)) : 0;
     const x = pad + i * slot + (slot - barW) / 2;
     const cx = x + barW / 2;
+    const top = baseY - h - 5;
     return `
       ${h > 0 ? `<rect class="chart-bar${m.current ? ' current' : ''}" x="${x.toFixed(1)}" y="${(baseY - h).toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="4"/>` : ''}
-      ${m.total > 0 ? `<text class="chart-value" x="${cx.toFixed(1)}" y="${(baseY - h - 6).toFixed(1)}">${formatBRLShort(m.total)}</text>` : ''}
+      ${m.total > 0 ? `<text class="chart-value" transform="translate(${(cx + 3.5).toFixed(1)} ${top.toFixed(1)}) rotate(-90)">${formatBRLShort(m.total)}</text>` : ''}
       <text class="chart-month" x="${cx.toFixed(1)}" y="${baseY + 18}">${escapeHtml(m.label)}</text>`;
   }).join('');
 
-  const summary = half.map(m => `${m.label}: ${formatBRL(m.total)}`).join('; ');
+  const summary = months.map(m => `${m.label}: ${formatBRL(m.total)}`).join('; ');
   return `
-    <svg class="monthly-chart" viewBox="0 0 ${W} 164" role="img" aria-label="Recebido por mês em ${reportYear}. ${escapeHtml(summary)}">
+    <svg class="monthly-chart" viewBox="0 0 ${W} 174" role="img" aria-label="Recebido por mês em ${reportYear}. ${escapeHtml(summary)}">
       <line class="chart-axis" x1="${pad}" y1="${baseY}" x2="${W - pad}" y2="${baseY}"/>
       ${bars}
-    </svg>`;
-  };
-  return drawHalf(months.slice(0, 6)) + drawHalf(months.slice(6)) + undatedNote(undated);
+    </svg>` + undatedNote(undated);
 }
 
 function undatedNote(undated) {
@@ -515,41 +512,37 @@ function renderReports() {
   const preorders = sales.filter(s => s.preorder);
   const setText = (id, text) => { document.getElementById(id).textContent = text; };
 
-  // Situação atual: todos os anos, para nenhuma dívida sumir na virada
-  const pendingByYear = getPendingByYear(sales);
-  setText('pending-total', formatBRL(pendingByYear.reduce((sum, [, v]) => sum + v, 0)));
-  setText('pending-note', pendingByYear.map(([y, v]) => `De ${y}: ${formatBRL(v)}`).join(' | ') || 'Nada em aberto');
-
-  const reservedValue = round2(preorders.reduce((sum, s) => sum + s.amount, 0));
-  const reservedPaid = round2(preorders.reduce((sum, s) => sum + s.amountPaid, 0));
-  setText('preorder-total', formatBRL(reservedValue));
-  setText('preorder-note', preorders.length === 0
-    ? 'Nenhuma reserva'
-    : `${preorders.length === 1 ? '1 reserva' : `${preorders.length} reservas`} (sinal recebido: ${formatBRL(reservedPaid)})`);
-
-  // Análise do ano escolhido
   const years = getReportYears(sales);
   if (!years.includes(reportYear)) reportYear = years[years.length - 1];
-  setText('report-year', reportYear);
-  document.getElementById('year-prev').disabled = reportYear === years[0];
-  document.getElementById('year-next').disabled = reportYear === years[years.length - 1];
+  document.getElementById('year-filter').innerHTML = years.map(y =>
+    `<button type="button" class="year-btn${y === reportYear ? ' active' : ''}" data-year="${y}" aria-pressed="${y === reportYear}">${y}</button>`
+  ).join('');
 
-  const yearSales = confirmed.filter(s => getSaleYear(s) === reportYear);
-  const yearOpen = yearSales.reduce((sum, s) => sum + getRemaining(s), 0);
-  const count = yearSales.length === 1 ? '1 venda' : `${yearSales.length} vendas`;
-  setText('sold-total', formatBRL(yearSales.reduce((sum, s) => sum + s.amount, 0)));
-  setText('sold-note', yearOpen > 0.005 ? `${count}, ${formatBRL(yearOpen)} ainda em aberto` : count);
+  const inYear = s => getSaleYear(s) === reportYear;
+  const open = list => list.reduce((sum, s) => sum + getRemaining(s), 0);
+
+  // A receber: vendas do ano escolhido, avisando o que está em aberto nos outros
+  const otherOpen = open(confirmed.filter(s => !inYear(s)));
+  setText('pending-total', formatBRL(open(confirmed.filter(inYear))));
+  setText('pending-note', otherOpen > 0.005
+    ? `+ ${formatBRL(otherOpen)} de outros anos`
+    : `Vendas de ${reportYear}`);
+
+  // Recebido: pela data do pagamento
   setText('paid-total', formatBRL(getYearPayments(sales).reduce((sum, p) => sum + p.amount, 0)));
-  setText('paid-note', 'Pela data do pagamento');
+
+  const yearPreorders = preorders.filter(inYear);
+  const others = preorders.length - yearPreorders.length;
+  const reservedPaid = yearPreorders.reduce((sum, s) => sum + s.amountPaid, 0);
+  setText('preorder-total', formatBRL(yearPreorders.reduce((sum, s) => sum + s.amount, 0)));
+  setText('preorder-note', (yearPreorders.length === 0
+    ? `Nenhuma reserva de ${reportYear}`
+    : `${yearPreorders.length === 1 ? '1 reserva' : `${yearPreorders.length} reservas`} (sinal recebido: ${formatBRL(reservedPaid)})`)
+    + (others > 0 ? `. Há mais ${others} de outros anos` : ''));
 
   document.getElementById('monthly-chart').innerHTML = buildMonthlyChart(sales);
   document.getElementById('method-breakdown').innerHTML = buildMethodBreakdown(sales);
   document.getElementById('top-debtors').innerHTML = buildTopDebtors(clients, sales);
-}
-
-function changeReportYear(step) {
-  reportYear += step;
-  renderReports();
 }
 
 function renderAll() {
@@ -1023,8 +1016,12 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'payment-modal') closePaymentModal();
   });
   
-  document.getElementById('year-prev').addEventListener('click', () => changeReportYear(-1));
-  document.getElementById('year-next').addEventListener('click', () => changeReportYear(1));
+  document.getElementById('year-filter').addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-year]');
+    if (!btn) return;
+    reportYear = Number(btn.dataset.year);
+    renderReports();
+  });
 
   // Clear data button
   document.getElementById('clear-data-btn').addEventListener('click', clearAllData);
