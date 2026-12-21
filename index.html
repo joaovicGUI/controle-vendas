@@ -76,16 +76,40 @@
 
         <section id="reports-section" data-view="relatorios" hidden>
             <h2>Relatórios</h2>
-            <p id="pending-total">Total a Receber: R$ 0.00</p>
-            <p id="paid-total">Total Recebido: R$ 0.00</p>
 
-            <h3 class="report-subtitle">Pré-vendas (reservas)</h3>
-            <p class="report-note">Reservas ainda não confirmadas não entram nos totais acima.</p>
-            <p id="preorder-count">Reservas em aberto: 0</p>
-            <p id="preorder-total">Valor reservado: R$ 0.00</p>
-            <p id="preorder-paid">Sinal já recebido: R$ 0.00</p>
+            <div class="report-cards">
+                <div class="report-card report-card-pending">
+                    <span class="report-card-label">A receber</span>
+                    <strong class="report-card-value" id="pending-total">R$ 0,00</strong>
+                    <span class="report-card-note">Vendas confirmadas</span>
+                </div>
+                <div class="report-card report-card-paid">
+                    <span class="report-card-label">Recebido</span>
+                    <strong class="report-card-value" id="paid-total">R$ 0,00</strong>
+                    <span class="report-card-note">Vendas confirmadas</span>
+                </div>
+                <div class="report-card report-card-reserved">
+                    <span class="report-card-label">Reservas</span>
+                    <strong class="report-card-value" id="preorder-total">R$ 0,00</strong>
+                    <span class="report-card-note" id="preorder-note">Nenhuma reserva</span>
+                </div>
+            </div>
+            <p class="report-note">Reservas ainda não confirmadas não entram em "A receber" nem em "Recebido".</p>
 
-            <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
+            <h3 class="report-subtitle">Recebido por mês</h3>
+            <div id="monthly-chart"></div>
+
+            <h3 class="report-subtitle">Formas de pagamento</h3>
+            <div id="method-breakdown"></div>
+
+            <h3 class="report-subtitle">Quem mais deve</h3>
+            <div id="top-debtors"></div>
+
+            <div class="danger-zone">
+                <h3>Zona de perigo</h3>
+                <p>Apaga todos os clientes e vendas deste aparelho. Não dá para desfazer.</p>
+                <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
+            </div>
         </section>
     </main>
 

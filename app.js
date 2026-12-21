@@ -340,8 +340,124 @@ function renderSales() {
   }
 }
 
+const BRL_COMPACT = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 });
+const BRL_WHOLE = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+// Valor curto para rótulos do gráfico: R$ 72, R$ 1.234, R$ 12 mil
+function formatBRLShort(value) {
+  return value >= 10000 ? `R$ ${BRL_COMPACT.format(value)}` : BRL_WHOLE.format(value);
+}
+
+function reportEmpty(message) {
+  return `<p class="report-empty">${escapeHtml(message)}</p>`;
+}
+
+// Pagamentos de vendas confirmadas (mesma base dos totais "Recebido" e "A receber")
+function getConfirmedPayments(sales) {
+  return sales
+    .filter(s => !s.preorder)
+    .flatMap(s => s.payments);
+}
+
+function buildMonthlyChart(sales) {
+  const now = new Date();
+  const monthFormat = new Intl.DateTimeFormat('pt-BR', { month: 'short' });
+  const months = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    months.push({ key, label: monthFormat.format(d).replace('.', ''), total: 0, current: i === 0 });
+  }
+
+  let undated = 0;
+  getConfirmedPayments(sales).forEach((p) => {
+    const month = months.find(m => typeof p.date === 'string' && p.date.startsWith(m.key));
+    if (month) {
+      month.total = round2(month.total + p.amount);
+    } else if (!/^\d{4}-\d{2}/.test(p.date || '')) {
+      undated = round2(undated + p.amount);
+    }
+  });
+
+  const max = Math.max(...months.map(m => m.total));
+  if (max <= 0) {
+    return reportEmpty('Nenhum pagamento nos últimos 6 meses.') + undatedNote(undated);
+  }
+
+  const W = 340, baseY = 140, topY = 26, pad = 8;
+  const slot = (W - pad * 2) / months.length;
+  const barW = 30;
+  const bars = months.map((m, i) => {
+    const h = m.total > 0 ? Math.max(3, (m.total / max) * (baseY - topY)) : 0;
+    const x = pad + i * slot + (slot - barW) / 2;
+    const cx = x + barW / 2;
+    return `
+      ${h > 0 ? `<rect class="chart-bar${m.current ? ' current' : ''}" x="${x.toFixed(1)}" y="${(baseY - h).toFixed(1)}" width="${barW}" height="${h.toFixed(1)}" rx="4"/>` : ''}
+      ${m.total > 0 ? `<text class="chart-value" x="${cx.toFixed(1)}" y="${(baseY - h - 6).toFixed(1)}">${formatBRLShort(m.total)}</text>` : ''}
+      <text class="chart-month" x="${cx.toFixed(1)}" y="${baseY + 18}">${escapeHtml(m.label)}</text>`;
+  }).join('');
+
+  const summary = months.map(m => `${m.label}: ${formatBRL(m.total)}`).join('; ');
+  return `
+    <svg class="monthly-chart" viewBox="0 0 ${W} 164" role="img" aria-label="Recebido por mês. ${escapeHtml(summary)}">
+      <line class="chart-axis" x1="${pad}" y1="${baseY}" x2="${W - pad}" y2="${baseY}"/>
+      ${bars}
+    </svg>` + undatedNote(undated);
+}
+
+function undatedNote(undated) {
+  return undated > 0
+    ? `<p class="report-note">${formatBRL(undated)} em pagamentos antigos, sem data, não aparecem no gráfico.</p>`
+    : '';
+}
+
+function buildMethodBreakdown(sales) {
+  const totals = {};
+  getConfirmedPayments(sales).forEach((p) => {
+    const key = PAYMENT_METHODS[p.method] ? p.method : 'unknown';
+    totals[key] = round2((totals[key] || 0) + p.amount);
+  });
+
+  const rows = Object.entries(totals).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  if (rows.length === 0) return reportEmpty('Nenhum pagamento registrado ainda.');
+
+  const sum = rows.reduce((acc, [, v]) => acc + v, 0);
+  return `<ul class="share-list">${rows.map(([key, value]) => {
+    const pct = Math.round((value / sum) * 100);
+    return `
+      <li class="share-row">
+        <span class="share-name">${escapeHtml(PAYMENT_METHODS[key])}</span>
+        <span class="share-value">${formatBRL(value)} <span class="share-pct">${pct}%</span></span>
+        <div class="share-bar"><div class="share-bar-fill" style="width: ${pct}%"></div></div>
+      </li>`;
+  }).join('')}</ul>`;
+}
+
+function buildTopDebtors(clients, sales) {
+  const debtors = clients
+    .map(client => ({ client, pending: getClientStats(client.id, sales).totalPending }))
+    .filter(d => d.pending > 0)
+    .sort((a, b) => b.pending - a.pending)
+    .slice(0, 5);
+
+  if (debtors.length === 0) return reportEmpty('Ninguém está devendo. Está tudo em dia!');
+
+  const max = debtors[0].pending;
+  return `<ul class="share-list">${debtors.map(({ client, pending }) => {
+    const url = buildWhatsappUrl(client, pending);
+    const width = Math.max(4, Math.round((pending / max) * 100));
+    return `
+      <li class="share-row debtor-row">
+        <span class="share-name">${escapeHtml(client.name)}</span>
+        <span class="share-value money-pending">${formatBRL(pending)}</span>
+        ${url ? `<a class="whatsapp-btn" href="${url}" target="_blank" rel="noopener noreferrer" aria-label="Cobrar ${escapeHtml(client.name)} pelo WhatsApp">${ICON_WHATSAPP} Cobrar</a>` : ''}
+        <div class="share-bar"><div class="share-bar-fill debt" style="width: ${width}%"></div></div>
+      </li>`;
+  }).join('')}</ul>`;
+}
+
 function renderReports() {
-  const { sales } = loadData();
+  const { clients, sales } = loadData();
   const confirmed = sales.filter(s => !s.preorder);
   const preorders = sales.filter(s => s.preorder);
 
@@ -351,11 +467,16 @@ function renderReports() {
   const reservedValue = round2(preorders.reduce((sum, s) => sum + s.amount, 0));
   const reservedPaid = round2(preorders.reduce((sum, s) => sum + s.amountPaid, 0));
 
-  document.getElementById('pending-total').textContent = `Total a Receber: ${formatBRL(totalPending)}`;
-  document.getElementById('paid-total').textContent = `Total Recebido: ${formatBRL(totalPaid)}`;
-  document.getElementById('preorder-count').textContent = `Reservas em aberto: ${preorders.length}`;
-  document.getElementById('preorder-total').textContent = `Valor reservado: ${formatBRL(reservedValue)}`;
-  document.getElementById('preorder-paid').textContent = `Sinal já recebido: ${formatBRL(reservedPaid)}`;
+  document.getElementById('pending-total').textContent = formatBRL(totalPending);
+  document.getElementById('paid-total').textContent = formatBRL(totalPaid);
+  document.getElementById('preorder-total').textContent = formatBRL(reservedValue);
+  document.getElementById('preorder-note').textContent = preorders.length === 0
+    ? 'Nenhuma reserva'
+    : `${preorders.length === 1 ? '1 reserva' : `${preorders.length} reservas`} (sinal recebido: ${formatBRL(reservedPaid)})`;
+
+  document.getElementById('monthly-chart').innerHTML = buildMonthlyChart(sales);
+  document.getElementById('method-breakdown').innerHTML = buildMethodBreakdown(sales);
+  document.getElementById('top-debtors').innerHTML = buildTopDebtors(clients, sales);
 }
 
 function renderAll() {

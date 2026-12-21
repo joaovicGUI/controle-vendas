@@ -757,35 +757,169 @@ button {
 }
 
 /* ===== Relatórios ===== */
+.report-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.report-card {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px;
+    background: white;
+    border: 1px solid var(--line);
+    border-top: 4px solid var(--line);
+    border-radius: 10px;
+}
+
+.report-card-pending  { border-top-color: var(--orange); }
+.report-card-paid     { border-top-color: var(--green); }
+.report-card-reserved { border-top-color: var(--berry); grid-column: 1 / -1; }
+
+.report-card-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.report-card-value {
+    font-size: 26px;
+    line-height: 1.2;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--navy);
+}
+
+.report-card-pending .report-card-value { color: var(--orange-ink); }
+.report-card-paid .report-card-value    { color: var(--green); }
+.report-card-reserved .report-card-value { color: var(--berry); }
+
+.report-card-note {
+    font-size: 13px;
+    color: var(--muted);
+}
+
 .report-subtitle {
     margin-top: 30px;
-    margin-bottom: 5px;
+    margin-bottom: 12px;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--line);
 }
 
-#reports-section .report-note {
+.report-note {
+    margin-top: 10px;
     font-size: 14px;
     color: var(--muted);
 }
 
-#reports-section p {
-    margin: 10px 0;
-    font-size: 16px;
+.report-empty {
+    padding: 14px 0;
+    color: var(--muted);
 }
 
-#pending-total {
-    color: var(--orange-ink);
-    font-weight: 600;
+/* Gráfico de barras (SVG) */
+.monthly-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-width: 520px;
 }
 
-#paid-total {
-    color: var(--green);
+.chart-axis { stroke: #E7D5C4; stroke-width: 1; }
+.chart-bar { fill: var(--blue); }
+.chart-bar.current { fill: var(--orange); }
+
+.chart-value,
+.chart-month {
+    font-family: var(--font-body);
+    text-anchor: middle;
+}
+
+.chart-value { font-size: 10px; font-weight: 600; fill: var(--navy); }
+.chart-month { font-size: 11px; fill: var(--muted); }
+
+/* Listas com barra: formas de pagamento e quem mais deve */
+.share-list {
+    list-style: none;
+}
+
+.share-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 2px 12px;
+    padding: 10px 0;
+}
+
+.share-row + .share-row {
+    border-top: 1px solid var(--line);
+}
+
+.share-name {
+    font-weight: 500;
+    color: var(--navy);
+    overflow-wrap: anywhere;
+}
+
+.share-value {
     font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.share-value.money-pending { color: var(--orange-ink); }
+
+.share-pct {
+    margin-left: 6px;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.share-bar {
+    grid-column: 1 / -1;
+    height: 6px;
+    background: var(--peach);
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.share-bar-fill {
+    height: 100%;
+    background: var(--blue);
+    border-radius: 3px;
+}
+
+.share-bar-fill.debt { background: var(--orange); }
+
+.debtor-row {
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+}
+
+/* Zona de perigo */
+.danger-zone {
+    margin-top: 40px;
+    padding: 16px;
+    border: 1px solid #EBC3C1;
+    border-radius: 10px;
+    background: #FEF5F4;
+}
+
+.danger-zone h3 {
+    margin-bottom: 6px;
+    font-size: 18px;
+    color: var(--red-dark);
+}
+
+.danger-zone p {
+    font-size: 14px;
+    color: var(--text);
 }
 
 #clear-data-btn {
-    margin-top: 10px;
+    margin-top: 12px;
     background: transparent;
     color: var(--red);
     box-shadow: inset 0 0 0 1.5px var(--red);
@@ -794,6 +928,11 @@ button {
 #clear-data-btn:hover {
     background-color: var(--red);
     color: white;
+}
+
+@media (min-width: 640px) {
+    .report-cards { grid-template-columns: repeat(3, 1fr); }
+    .report-card-reserved { grid-column: auto; }
 }
 
 /* ===== Modais ===== */

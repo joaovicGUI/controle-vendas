@@ -21,3 +21,6 @@ build/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Pastas de anotacoes/planejamento
+anotacoes/
