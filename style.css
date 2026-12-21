@@ -849,8 +849,8 @@ button {
 }
 
 .chart-axis { stroke: #E7D5C4; stroke-width: 1; }
-.chart-bar { fill: var(--blue); }
-.chart-bar.current { fill: var(--orange); }
+.chart-bar { fill: var(--green); opacity: 0.55; }
+.chart-bar.current { opacity: 1; }
 
 .chart-value,
 .chart-month {
