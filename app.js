@@ -958,7 +958,9 @@ function closeMenu({ returnFocus = true } = {}) {
 // Mantém o foco do teclado dentro do menu enquanto ele está aberto
 function trapMenuFocus(e) {
   if (e.key !== 'Tab' || !isMenuOpen()) return;
-  const focusable = document.getElementById('app-menu').querySelectorAll('a[href], button');
+  // Só itens visíveis (o botão "Instalar aplicativo" fica oculto quando não se aplica)
+  const focusable = [...document.getElementById('app-menu').querySelectorAll('a[href], button')]
+    .filter(el => el.offsetParent !== null);
   const first = focusable[0];
   const last = focusable[focusable.length - 1];
   if (e.shiftKey && document.activeElement === first) {
@@ -1043,3 +1045,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// ===== PWA: instalar na tela inicial e funcionar offline =====
+let deferredInstallPrompt = null;
+
+function setInstallVisible(visible) {
+  const item = document.getElementById('install-item');
+  if (item) item.hidden = !visible;
+}
+
+// O navegador avisa quando o app pode ser instalado (Chrome/Edge/Android)
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  setInstallVisible(true);
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredInstallPrompt = null;
+  setInstallVisible(false);
+});
+
+document.addEventListener('DOMContentLoaded', () => {
+  setInstallVisible(Boolean(deferredInstallPrompt));
+  document.getElementById('install-btn').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    closeMenu();
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    setInstallVisible(false);
+  });
+});
+
+// Service worker só funciona via http(s), não ao abrir o arquivo direto do computador
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}

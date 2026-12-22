@@ -295,6 +295,31 @@ button {
 
 .app-menu-list svg { flex: none; }
 
+#install-item {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.app-menu-list .menu-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    padding: 14px 20px;
+    border-radius: 0;
+    border-left: 4px solid transparent;
+    background: transparent;
+    color: var(--cream);
+    font-size: 17px;
+    font-weight: 500;
+    text-align: left;
+}
+
+.app-menu-list .menu-link:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
 .app-menu-list a:hover {
     background-color: rgba(255, 255, 255, 0.08);
 }
@@ -308,7 +333,8 @@ button {
 
 .menu-btn:focus-visible,
 .menu-close-btn:focus-visible,
-.app-menu-list a:focus-visible {
+.app-menu-list a:focus-visible,
+.app-menu-list .menu-link:focus-visible {
     outline: 3px solid var(--orange);
     outline-offset: -3px;
 }

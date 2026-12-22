@@ -19,6 +19,7 @@ Aplicativo simples para controlar vendas de roupas com pagamento via PIX, contro
 - Edição e exclusão de clientes e vendas
 - Limpeza completa de dados
 - Funciona 100% local (sem internet necessária)
+- Aplicativo instalável (PWA): pode ser adicionado à tela inicial do celular e abre mesmo sem internet (precisa ser acessado por um endereço https, como o GitHub Pages)
 - Dados salvos automaticamente no navegador
 
 ## Tecnologias
