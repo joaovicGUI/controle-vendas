@@ -134,7 +134,27 @@
             </div>
 
             <h3 class="report-subtitle">Salvar uma cópia</h3>
-            <p class="report-note">O arquivo tem nomes e telefones dos clientes e ainda não tem senha. Guarde fora deste aparelho (no Google Drive, por exemplo) e não envie a outras pessoas.</p>
+            <p class="report-note">O arquivo tem nomes e telefones dos clientes. Guarde fora deste aparelho (no Google Drive, por exemplo) e não envie a outras pessoas.</p>
+            <label class="checkbox-label backup-protect">
+                <input type="checkbox" id="backup-encrypt">
+                <span>Proteger com senha (recomendado)</span>
+            </label>
+            <div id="backup-password-fields">
+                <div class="form-group">
+                    <label for="backup-password">Senha (mínimo 8 caracteres):</label>
+                    <input type="password" id="backup-password" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="backup-password2">Repita a senha:</label>
+                    <input type="password" id="backup-password2" autocomplete="new-password">
+                </div>
+                <label class="checkbox-label backup-protect">
+                    <input type="checkbox" id="backup-show-password">
+                    <span>Mostrar senha</span>
+                </label>
+                <p class="backup-warning">Se a senha for esquecida, ninguém consegue recuperar o backup. Anote-a em um lugar seguro.</p>
+            </div>
+            <p id="backup-export-error" class="backup-error" role="alert"></p>
             <div class="backup-actions">
                 <button type="button" id="backup-share-btn" class="btn-submit" hidden>Compartilhar backup</button>
                 <button type="button" id="backup-download-btn" class="btn-submit">Baixar arquivo</button>
@@ -236,6 +256,24 @@
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closePaymentModal()">Cancelar</button>
                     <button type="submit" class="btn-submit">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Senha de um backup protegido -->
+    <div id="password-modal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="password-title">
+            <h3 id="password-title">Backup protegido</h3>
+            <form id="password-form">
+                <div class="form-group">
+                    <label for="restore-password">Senha deste backup:</label>
+                    <input type="password" id="restore-password" autocomplete="current-password" required>
+                </div>
+                <p id="password-error" class="backup-error" role="alert"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="password-cancel">Cancelar</button>
+                    <button type="submit" class="btn-submit">Abrir backup</button>
                 </div>
             </form>
         </div>

@@ -1003,6 +1003,41 @@ button {
 .backup-status.is-ok      { border-left-color: var(--green); }
 .backup-status.is-warning { border-left-color: var(--orange); }
 
+.backup-protect {
+    margin: 12px 0;
+}
+
+.backup-protect input {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    accent-color: var(--blue);
+}
+
+.backup-warning {
+    padding: 10px 14px;
+    background: var(--peach);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--navy);
+}
+
+.backup-error {
+    color: var(--red-dark);
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.backup-error:empty {
+    display: none;
+}
+
+.backup-actions button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 .backup-actions {
     display: flex;
     flex-wrap: wrap;

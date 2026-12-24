@@ -19,7 +19,7 @@ Aplicativo simples para controlar vendas de roupas com pagamento via PIX, contro
 - Edição e exclusão de clientes e vendas
 - Limpeza completa de dados
 - Funciona 100% local (sem internet necessária)
-- Backup por arquivo: exportar, compartilhar e restaurar os dados pela aba Backup
+- Backup por arquivo: exportar, compartilhar e restaurar os dados pela aba Backup, com senha opcional (criptografia AES-GCM)
 - Aplicativo instalável (PWA): pode ser adicionado à tela inicial do celular e abre mesmo sem internet (precisa ser acessado por um endereço https, como o GitHub Pages)
 - Dados salvos automaticamente no navegador
 

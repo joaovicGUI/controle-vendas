@@ -1,14 +1,61 @@
-// ===== BACKUP POR ARQUIVO (Fase A) =====
+// ===== BACKUP POR ARQUIVO =====
 // Usa loadData(), renderAll() e sumPayments() do app.js.
-// O arquivo de backup NÃO tem senha ainda (Fase B) e contém nomes e telefones de clientes.
+// O arquivo contém nomes e telefones de clientes. A senha é opcional: com ela, o conteúdo é criptografado.
 
 const BACKUP_APP = 'cl-moda-fashion';
 const BACKUP_VERSION = 1;
-const BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+const BACKUP_MAX_BYTES = 10 * 1024 * 1024;     // o arquivo criptografado fica ~1/3 maior
+const BACKUP_PASSWORD_PREF = 'backupUsePassword';
+const MIN_PASSWORD = 8;
+const KDF_ITERATIONS = 600000;                  // PBKDF2-SHA256: torna caro tentar adivinhar a senha
 const BACKUP_META_KEY = 'backupMeta';          // { lastBackupAt, lastHash }
 const BACKUP_SAFETY_KEY = 'backupSafetyCopy';  // { savedAt, clients, sales }
 
-let pendingRestore = null; // backup escolhido, aguardando confirmação
+let pendingRestore = null;   // backup escolhido, aguardando confirmação
+let pendingEncrypted = null; // arquivo protegido, aguardando a senha
+
+// ----- Criptografia (Web Crypto do próprio navegador) -----
+const canEncrypt = () => Boolean(window.crypto && window.crypto.subtle);
+
+function toBase64(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+const fromBase64 = text => Uint8Array.from(atob(text), ch => ch.charCodeAt(0));
+
+async function deriveKey(password, salt, iterations) {
+  // normalize: a mesma senha com acento funciona em teclados diferentes
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+
+async function encryptBackup(backup, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12)); // novos a cada backup
+  const key = await deriveKey(password, salt, KDF_ITERATIONS);
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(backup)));
+  return {
+    app: BACKUP_APP, version: BACKUP_VERSION, encrypted: true,
+    iterations: KDF_ITERATIONS, salt: toBase64(salt), iv: toBase64(iv), data: toBase64(new Uint8Array(data))
+  };
+}
+
+async function decryptBackup(envelope, password) {
+  const { iterations } = envelope;
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 2000000) {
+    throw new Error('invalid');
+  }
+  const key = await deriveKey(password, fromBase64(envelope.salt), iterations);
+  // AES-GCM falha se a senha estiver errada ou se o arquivo tiver sido alterado
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromBase64(envelope.iv) }, key, fromBase64(envelope.data));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
 
 function readJSON(key) {
   try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
@@ -82,11 +129,43 @@ function buildBackup() {
 }
 
 // O compartilhamento do Android não aceita .json, por isso ali o arquivo vai como .txt (o conteúdo é o mesmo)
-function backupFile(backup, extension, type) {
-  const d = new Date(backup.exportedAt);
+function backupFile({ text, exportedAt }, extension, type) {
+  const d = new Date(exportedAt);
   const two = n => String(n).padStart(2, '0');
   const stamp = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}`;
-  return new File([JSON.stringify(backup, null, 2)], `backup-cl-moda-${stamp}.${extension}`, { type });
+  return new File([text], `backup-cl-moda-${stamp}.${extension}`, { type });
+}
+
+// Monta o backup (com ou sem senha). Retorna null se a senha digitada não servir.
+async function prepareBackup() {
+  const errorBox = document.getElementById('backup-export-error');
+  const useEncryption = document.getElementById('backup-encrypt').checked;
+  const password = document.getElementById('backup-password').value;
+  errorBox.textContent = '';
+
+  if (useEncryption) {
+    if (password.length < MIN_PASSWORD) {
+      errorBox.textContent = `Digite uma senha com pelo menos ${MIN_PASSWORD} caracteres, ou desmarque a proteção.`;
+      return null;
+    }
+    if (password !== document.getElementById('backup-password2').value) {
+      errorBox.textContent = 'As duas senhas não são iguais.';
+      return null;
+    }
+  }
+
+  const backup = buildBackup();
+  const content = useEncryption ? await encryptBackup(backup, password) : backup;
+  return { backup, exportedAt: backup.exportedAt, text: JSON.stringify(content), encrypted: useEncryption };
+}
+
+// A senha nunca é guardada: os campos são limpos depois de cada backup
+function clearPasswordFields() {
+  ['backup-password', 'backup-password2'].forEach((id) => { document.getElementById(id).value = ''; });
+}
+
+function setExportBusy(busy) {
+  ['backup-download-btn', 'backup-share-btn'].forEach((id) => { document.getElementById(id).disabled = busy; });
 }
 
 function markBackupDone(backup) {
@@ -110,31 +189,42 @@ async function updateProtectionInfo() {
     : 'O navegador não garante que os dados serão mantidos neste aparelho. Faça backup com frequência.';
 }
 
-function downloadBackup() {
+async function downloadBackup() {
+  setExportBusy(true);
   try {
-    const backup = buildBackup();
-    const url = URL.createObjectURL(backupFile(backup, 'json', 'application/json'));
+    const prepared = await prepareBackup();
+    if (!prepared) return;
+    const file = backupFile(prepared, 'json', 'application/json');
+    const url = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = url;
-    link.download = backupFile(backup, 'json', 'application/json').name;
+    link.download = file.name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    markBackupDone(backup);
+    markBackupDone(prepared.backup);
+    clearPasswordFields();
     requestStorageProtection();
-    alert('Arquivo de backup gerado. Confira se ele foi salvo e guarde uma cópia fora deste aparelho.');
+    alert(`Arquivo de backup gerado${prepared.encrypted ? ' e protegido com senha' : ' SEM senha'}. Confira se ele foi salvo e guarde uma cópia fora deste aparelho.`);
   } catch (error) {
     alert(`Não foi possível gerar o backup. ${error.message}`);
+  } finally {
+    setExportBusy(false);
   }
 }
 
 async function shareBackup() {
+  setExportBusy(true);
   try {
-    const backup = buildBackup();
-    await navigator.share({ files: [backupFile(backup, 'txt', 'text/plain')] });
-    markBackupDone(backup);
+    const prepared = await prepareBackup();
+    if (!prepared) return;
+    await navigator.share({ files: [backupFile(prepared, 'txt', 'text/plain')] });
+    markBackupDone(prepared.backup);
+    clearPasswordFields();
     requestStorageProtection();
   } catch (error) {
     if (error.name !== 'AbortError') alert('Não foi possível compartilhar. Use "Baixar arquivo".');
+  } finally {
+    setExportBusy(false);
   }
 }
 
@@ -152,6 +242,51 @@ function closeRestoreModal() {
   document.getElementById('restore-modal').style.display = 'none';
 }
 
+function offerRestore(parsed) {
+  const data = validateBackup(parsed);
+  askRestore(data, { title: 'Restaurar backup?', when: `Backup feito em ${formatDateTime(data.exportedAt)}.` });
+}
+
+function openPasswordModal(envelope) {
+  pendingEncrypted = envelope;
+  document.getElementById('password-form').reset();
+  document.getElementById('password-error').textContent = '';
+  document.getElementById('password-modal').style.display = 'flex';
+  document.getElementById('restore-password').focus();
+}
+
+function closePasswordModal() {
+  pendingEncrypted = null;
+  document.getElementById('password-form').reset();
+  document.getElementById('password-modal').style.display = 'none';
+}
+
+async function handlePasswordSubmit(e) {
+  e.preventDefault();
+  const envelope = pendingEncrypted;
+  if (!envelope) return;
+  const button = e.target.querySelector('[type="submit"]');
+  const errorBox = document.getElementById('password-error');
+  errorBox.textContent = '';
+  button.disabled = true;
+  try {
+    let parsed;
+    try {
+      parsed = await decryptBackup(envelope, document.getElementById('restore-password').value);
+    } catch {
+      errorBox.textContent = 'Senha incorreta ou arquivo alterado. Tente novamente.';
+      return;
+    }
+    if (pendingEncrypted !== envelope) return; // a janela foi fechada enquanto abria
+    closePasswordModal();
+    offerRestore(parsed);
+  } catch (error) {
+    alert(error.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function handleBackupFile(e) {
   const input = e.target;
   const file = input.files[0];
@@ -161,8 +296,12 @@ async function handleBackupFile(e) {
     if (file.size > BACKUP_MAX_BYTES) throw new Error('O arquivo é grande demais para ser um backup.');
     let parsed;
     try { parsed = JSON.parse(await file.text()); } catch { throw new Error('O arquivo está corrompido ou não é um backup.'); }
-    const data = validateBackup(parsed);
-    askRestore(data, { title: 'Restaurar backup?', when: `Backup feito em ${formatDateTime(data.exportedAt)}.` });
+    if (parsed && parsed.app === BACKUP_APP && parsed.encrypted === true) {
+      if (!canEncrypt()) throw new Error('Este navegador não consegue abrir backups com senha neste endereço. Use o app por https.');
+      openPasswordModal(parsed);
+      return;
+    }
+    offerRestore(parsed);
   } catch (error) {
     alert(error.message);
   }
@@ -245,6 +384,29 @@ document.addEventListener('DOMContentLoaded', () => {
   share.hidden = !canShare;
   if (canShare) download.className = 'btn-cancel';
 
+  const encrypt = document.getElementById('backup-encrypt');
+  const fields = document.getElementById('backup-password-fields');
+  // Ligada por recomendação na primeira vez; depois vale a última escolha
+  encrypt.checked = canEncrypt() && localStorage.getItem(BACKUP_PASSWORD_PREF) !== 'no';
+  encrypt.disabled = !canEncrypt();
+  fields.hidden = !encrypt.checked;
+  encrypt.addEventListener('change', () => {
+    fields.hidden = !encrypt.checked;
+    localStorage.setItem(BACKUP_PASSWORD_PREF, encrypt.checked ? 'yes' : 'no');
+    document.getElementById('backup-export-error').textContent = '';
+    if (!encrypt.checked) clearPasswordFields();
+  });
+  document.getElementById('backup-show-password').addEventListener('change', (e) => {
+    const type = e.target.checked ? 'text' : 'password';
+    document.getElementById('backup-password').type = type;
+    document.getElementById('backup-password2').type = type;
+  });
+  document.getElementById('password-form').addEventListener('submit', handlePasswordSubmit);
+  document.getElementById('password-cancel').addEventListener('click', closePasswordModal);
+  document.getElementById('password-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'password-modal') closePasswordModal();
+  });
+
   download.addEventListener('click', downloadBackup);
   share.addEventListener('click', shareBackup);
   document.getElementById('backup-import-btn').addEventListener('click', () => document.getElementById('backup-file').click());
@@ -255,7 +417,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('restore-modal').addEventListener('click', (e) => {
     if (e.target.id === 'restore-modal') closeRestoreModal();
   });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeRestoreModal(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeRestoreModal(); closePasswordModal(); }
+  });
   document.addEventListener('data-changed', updateBackupStatus);
 
   updateBackupStatus();
