@@ -1002,6 +1002,7 @@ button {
 
 .backup-status.is-ok      { border-left-color: var(--green); }
 .backup-status.is-warning { border-left-color: var(--orange); }
+.backup-status.is-conflict { border-left-color: var(--red); }
 
 .backup-protect {
     margin: 12px 0;

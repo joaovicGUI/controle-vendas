@@ -900,6 +900,7 @@ function clearAllData() {
     // "Limpar tudo" também apaga a cópia de segurança e o registro de backup deste aparelho
     localStorage.removeItem('backupSafetyCopy');
     localStorage.removeItem('backupMeta');
+    localStorage.removeItem('driveMeta');
     document.dispatchEvent(new Event('data-changed'));
     openPaymentDetails.clear();
     renderAll();

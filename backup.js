@@ -13,6 +13,7 @@ const BACKUP_SAFETY_KEY = 'backupSafetyCopy';  // { savedAt, clients, sales }
 
 let pendingRestore = null;   // backup escolhido, aguardando confirmação
 let pendingEncrypted = null; // arquivo protegido, aguardando a senha
+let afterRestore = null;     // ação extra depois de restaurar (sincronização com o Drive)
 
 // ----- Criptografia (Web Crypto do próprio navegador) -----
 const canEncrypt = () => Boolean(window.crypto && window.crypto.subtle);
@@ -136,24 +137,28 @@ function backupFile({ text, exportedAt }, extension, type) {
   return new File([text], `backup-cl-moda-${stamp}.${extension}`, { type });
 }
 
-// Monta o backup (com ou sem senha). Retorna null se a senha digitada não servir.
-async function prepareBackup() {
+// Confere os campos de senha; mostra o erro e retorna false se não servirem
+function checkPasswordFields() {
   const errorBox = document.getElementById('backup-export-error');
-  const useEncryption = document.getElementById('backup-encrypt').checked;
   const password = document.getElementById('backup-password').value;
-  errorBox.textContent = '';
-
-  if (useEncryption) {
+  let message = '';
+  if (document.getElementById('backup-encrypt').checked) {
     if (password.length < MIN_PASSWORD) {
-      errorBox.textContent = `Digite uma senha com pelo menos ${MIN_PASSWORD} caracteres, ou desmarque a proteção.`;
-      return null;
-    }
-    if (password !== document.getElementById('backup-password2').value) {
-      errorBox.textContent = 'As duas senhas não são iguais.';
-      return null;
+      message = `Digite uma senha com pelo menos ${MIN_PASSWORD} caracteres, ou desmarque a proteção.`;
+    } else if (password !== document.getElementById('backup-password2').value) {
+      message = 'As duas senhas não são iguais.';
     }
   }
+  errorBox.textContent = message;
+  if (message) errorBox.scrollIntoView({ block: 'center' });
+  return !message;
+}
 
+// Monta o backup (com ou sem senha). Retorna null se a senha digitada não servir.
+async function prepareBackup() {
+  if (!checkPasswordFields()) return null;
+  const useEncryption = document.getElementById('backup-encrypt').checked;
+  const password = document.getElementById('backup-password').value;
   const backup = buildBackup();
   const content = useEncryption ? await encryptBackup(backup, password) : backup;
   return { backup, exportedAt: backup.exportedAt, text: JSON.stringify(content), encrypted: useEncryption };
@@ -242,6 +247,17 @@ function closeRestoreModal() {
   document.getElementById('restore-modal').style.display = 'none';
 }
 
+// Usado pelo arquivo do aparelho e pelo Drive; onRestored roda só se a restauração for confirmada
+function openParsedBackup(parsed, onRestored = null) {
+  afterRestore = onRestored;
+  if (parsed && parsed.app === BACKUP_APP && parsed.encrypted === true) {
+    if (!canEncrypt()) throw new Error('Este navegador não consegue abrir backups com senha neste endereço. Use o app por https.');
+    openPasswordModal(parsed);
+    return;
+  }
+  offerRestore(parsed);
+}
+
 function offerRestore(parsed) {
   const data = validateBackup(parsed);
   askRestore(data, { title: 'Restaurar backup?', when: `Backup feito em ${formatDateTime(data.exportedAt)}.` });
@@ -296,12 +312,7 @@ async function handleBackupFile(e) {
     if (file.size > BACKUP_MAX_BYTES) throw new Error('O arquivo é grande demais para ser um backup.');
     let parsed;
     try { parsed = JSON.parse(await file.text()); } catch { throw new Error('O arquivo está corrompido ou não é um backup.'); }
-    if (parsed && parsed.app === BACKUP_APP && parsed.encrypted === true) {
-      if (!canEncrypt()) throw new Error('Este navegador não consegue abrir backups com senha neste endereço. Use o app por https.');
-      openPasswordModal(parsed);
-      return;
-    }
-    offerRestore(parsed);
+    openParsedBackup(parsed);
   } catch (error) {
     alert(error.message);
   }
@@ -327,7 +338,11 @@ function confirmRestore() {
   }
   openPaymentDetails.clear();
   // Um arquivo restaurado já é um backup; a cópia de segurança não conta como backup
-  if (!isSafetyCopy) markBackupDone({ exportedAt: data.exportedAt, ...loadData() });
+  if (!isSafetyCopy) {
+    markBackupDone({ exportedAt: data.exportedAt, ...loadData() });
+    if (afterRestore) afterRestore();
+  }
+  afterRestore = null;
   closeRestoreModal();
   renderAll();
   updateBackupStatus();

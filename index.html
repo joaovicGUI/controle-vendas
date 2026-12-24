@@ -133,8 +133,8 @@
                 <span id="backup-status-detail"></span>
             </div>
 
-            <h3 class="report-subtitle">Salvar uma cópia</h3>
-            <p class="report-note">O arquivo tem nomes e telefones dos clientes. Guarde fora deste aparelho (no Google Drive, por exemplo) e não envie a outras pessoas.</p>
+            <h3 class="report-subtitle">Senha do backup</h3>
+            <p class="report-note">Vale para o envio ao Drive e para o arquivo. O backup tem nomes e telefones dos clientes: não compartilhe com outras pessoas.</p>
             <label class="checkbox-label backup-protect">
                 <input type="checkbox" id="backup-encrypt">
                 <span>Proteger com senha (recomendado)</span>
@@ -155,6 +155,21 @@
                 <p class="backup-warning">Se a senha for esquecida, ninguém consegue recuperar o backup. Anote-a em um lugar seguro.</p>
             </div>
             <p id="backup-export-error" class="backup-error" role="alert"></p>
+
+            <h3 class="report-subtitle">Google Drive</h3>
+            <div id="drive-status" class="backup-status" role="status">
+                <strong id="drive-status-title"></strong>
+                <span id="drive-status-detail"></span>
+            </div>
+            <p id="drive-message" class="backup-error" role="alert"></p>
+            <div class="backup-actions drive-actions">
+                <button type="button" id="drive-send-btn" class="btn-submit">Enviar para o Drive</button>
+                <button type="button" id="drive-fetch-btn" class="btn-cancel">Buscar da nuvem</button>
+                <button type="button" id="drive-check-btn" class="btn-cancel">Verificar Drive</button>
+                <button type="button" id="drive-disconnect-btn" class="btn-cancel" hidden>Desconectar</button>
+            </div>
+
+            <h3 class="report-subtitle">Arquivo no aparelho</h3>
             <div class="backup-actions">
                 <button type="button" id="backup-share-btn" class="btn-submit" hidden>Compartilhar backup</button>
                 <button type="button" id="backup-download-btn" class="btn-submit">Baixar arquivo</button>
@@ -293,5 +308,6 @@
 
     <script src="app.js"></script>
     <script src="backup.js"></script>
+    <script src="drive.js"></script>
 </body>
 </html>
