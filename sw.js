@@ -1,7 +1,7 @@
 // Service worker: faz o app abrir e funcionar sem internet.
 // Quando mudar fontes ou ícones (arquivos servidos direto do cache), aumente o número da versão abaixo.
 // Quando CRIAR arquivos novos que o app precisa offline, inclua-os na lista APP_FILES.
-const CACHE = 'cl-moda-v3';
+const CACHE = 'cl-moda-v4';
 
 const APP_FILES = [
   './',
@@ -20,8 +20,8 @@ const APP_FILES = [
   'fonts/jost-latin-500-normal.woff2',
   'fonts/jost-latin-600-normal.woff2',
   'fonts/pinyon-script-latin-400-normal.woff2',
-  'fonts/playfair-display-latin-600-normal.woff2',
-  'fonts/playfair-display-latin-700-normal.woff2'
+  'fonts/lora-latin-600-normal.woff2',
+  'fonts/lora-latin-700-normal.woff2'
 ];
 
 self.addEventListener('install', (event) => {

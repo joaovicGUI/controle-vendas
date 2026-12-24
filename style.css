@@ -1,6 +1,6 @@
 /* ===== Fontes locais (funcionam offline) ===== */
-@font-face { font-family: 'Playfair Display'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/playfair-display-latin-600-normal.woff2') format('woff2'); }
-@font-face { font-family: 'Playfair Display'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/playfair-display-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Lora'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/lora-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Lora'; font-weight: 700; font-style: normal; font-display: swap; src: url('fonts/lora-latin-700-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-weight: 400; font-style: normal; font-display: swap; src: url('fonts/jost-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-weight: 500; font-style: normal; font-display: swap; src: url('fonts/jost-latin-500-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Jost'; font-weight: 600; font-style: normal; font-display: swap; src: url('fonts/jost-latin-600-normal.woff2') format('woff2'); }
@@ -27,7 +27,7 @@
     --red: #C73E3A;
     --red-dark: #A02F2C;
 
-    --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    --font-display: 'Lora', Georgia, 'Times New Roman', serif;
     --font-body: 'Jost', 'Segoe UI', Tahoma, Verdana, sans-serif;
     --font-script: 'Pinyon Script', 'Brush Script MT', cursive;
 }
