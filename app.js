@@ -111,6 +111,12 @@ function formatDateOnly(dateString) {
   return y && m && d ? `${d}/${m}/${y}` : 'Sem data';
 }
 
+// "Dezembro de 2026"
+function formatMonth(dateString) {
+  const month = new Date(dateString).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return month.charAt(0).toUpperCase() + month.slice(1);
+}
+
 function formatDate(dateString) {
   const date = new Date(dateString);
   return date.toLocaleDateString('pt-BR');
@@ -297,7 +303,18 @@ function renderSales() {
   const newestFirst = (x, y) =>
     (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0) || sales.indexOf(y) - sales.indexOf(x);
 
+  let currentMonth = '';
   [...filterSales(sales)].sort(newestFirst).forEach((sale) => {
+    // A lista já vem ordenada: um título sempre que o mês muda
+    const month = formatMonth(sale.date);
+    if (month !== currentMonth) {
+      currentMonth = month;
+      const heading = document.createElement('h3');
+      heading.className = 'month-heading';
+      heading.textContent = month;
+      salesList.appendChild(heading);
+    }
+
     const originalIndex = sales.findIndex(s => s.id === sale.id);
     const client = clients.find(c => c.id === sale.clientId);
     const clientName = client ? client.name : 'Cliente removido';
@@ -600,13 +617,13 @@ function buildHistoryList(sales) {
     (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0) || sales.indexOf(y) - sales.indexOf(x);
   const groups = new Map();
   [...sales].sort(newestFirst).forEach((sale) => {
-    const month = new Date(sale.date).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    const month = formatMonth(sale.date);
     if (!groups.has(month)) groups.set(month, []);
     groups.get(month).push(sale);
   });
 
   return [...groups].map(([month, items]) => `
-    <h4 class="history-month">${escapeHtml(month.charAt(0).toUpperCase() + month.slice(1))}</h4>
+    <h4 class="history-month">${escapeHtml(month)}</h4>
     <ul class="history-list">${items.map(buildHistoryItem).join('')}</ul>`).join('');
 }
 

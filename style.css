@@ -733,6 +733,16 @@ button {
     color: var(--red);
 }
 
+/* Separação por mês na lista de vendas */
+.month-heading {
+    margin: 24px 0 10px;
+    font-size: 18px;
+}
+
+.month-heading:first-child {
+    margin-top: 0;
+}
+
 /* Filtros */
 .filter-buttons {
     display: flex;
