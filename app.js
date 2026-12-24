@@ -1032,7 +1032,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Clear data button
-  document.getElementById('clear-data-btn').addEventListener('click', clearAllData);
+  document.getElementById('clear-data-btn').addEventListener('click', openWipeModal); // backup.js: pede senha
   
   // Filter buttons
   document.querySelectorAll('.filter-btn').forEach(btn => {

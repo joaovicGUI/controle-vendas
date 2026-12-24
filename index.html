@@ -119,11 +119,6 @@
             <p class="report-note">Soma as dívidas de todos os anos.</p>
             <div id="top-debtors"></div>
 
-            <div class="danger-zone">
-                <h3>Zona de perigo</h3>
-                <p>Apaga todos os clientes e vendas deste aparelho. Não dá para desfazer.</p>
-                <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
-            </div>
         </section>
 
         <section id="backup-section" data-view="backup" hidden>
@@ -132,29 +127,6 @@
                 <strong id="backup-status-title"></strong>
                 <span id="backup-status-detail"></span>
             </div>
-
-            <h3 class="report-subtitle">Senha do backup</h3>
-            <p class="report-note">Vale para o envio ao Drive e para o arquivo. O backup tem nomes e telefones dos clientes: não compartilhe com outras pessoas.</p>
-            <label class="checkbox-label backup-protect">
-                <input type="checkbox" id="backup-encrypt">
-                <span>Proteger com senha (recomendado)</span>
-            </label>
-            <div id="backup-password-fields">
-                <div class="form-group">
-                    <label for="backup-password">Senha (mínimo 8 caracteres):</label>
-                    <input type="password" id="backup-password" autocomplete="new-password">
-                </div>
-                <div class="form-group">
-                    <label for="backup-password2">Repita a senha:</label>
-                    <input type="password" id="backup-password2" autocomplete="new-password">
-                </div>
-                <label class="checkbox-label backup-protect">
-                    <input type="checkbox" id="backup-show-password">
-                    <span>Mostrar senha</span>
-                </label>
-                <p class="backup-warning">Se a senha for esquecida, ninguém consegue recuperar o backup. Anote-a em um lugar seguro.</p>
-            </div>
-            <p id="backup-export-error" class="backup-error" role="alert"></p>
 
             <h3 class="report-subtitle">Google Drive</h3>
             <div id="drive-status" class="backup-status" role="status">
@@ -186,6 +158,12 @@
                 <button type="button" id="safety-restore-btn" class="btn-cancel">Voltar para essa cópia</button>
             </div>
             <p id="backup-protection" class="report-note"></p>
+
+            <details class="danger-zone">
+                <summary>Zona de perigo</summary>
+                <p>Apaga todos os clientes e vendas deste aparelho. Não dá para desfazer. Os backups no Drive e em arquivo não são apagados.</p>
+                <button type="button" id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
+            </details>
         </section>
     </main>
 
@@ -271,6 +249,64 @@
                 <div class="modal-actions">
                     <button type="button" class="btn-cancel" onclick="closePaymentModal()">Cancelar</button>
                     <button type="submit" class="btn-submit">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Perguntado a cada envio ou download: proteger com senha? -->
+    <div id="protect-modal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="protect-title">
+            <h3 id="protect-title">Proteger com senha?</h3>
+            <div id="protect-choice">
+                <p>O backup tem nomes e telefones dos clientes. Com senha, só quem a souber consegue abrir.</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="protect-cancel">Cancelar</button>
+                    <button type="button" class="btn-cancel" id="protect-no">Sem senha</button>
+                    <button type="button" class="btn-submit" id="protect-yes">Proteger com senha</button>
+                </div>
+            </div>
+            <form id="protect-form" hidden>
+                <div class="form-group">
+                    <label for="protect-password">Senha (mínimo 8 caracteres):</label>
+                    <input type="password" id="protect-password" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="protect-password2">Repita a senha:</label>
+                    <input type="password" id="protect-password2" autocomplete="new-password">
+                </div>
+                <label class="checkbox-label backup-protect">
+                    <input type="checkbox" id="protect-show">
+                    <span>Mostrar senha</span>
+                </label>
+                <p class="backup-warning">Se a senha for esquecida, ninguém consegue recuperar o backup.</p>
+                <p id="protect-error" class="backup-error" role="alert"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="protect-back">Voltar</button>
+                    <button type="submit" class="btn-submit">Continuar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Senha que protege o "Limpar Todos os Dados" -->
+    <div id="wipe-modal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="wipe-title">
+            <h3 id="wipe-title"></h3>
+            <form id="wipe-form">
+                <p id="wipe-info" class="restore-info"></p>
+                <div class="form-group">
+                    <label for="wipe-password">Senha de exclusão:</label>
+                    <input type="password" id="wipe-password" autocomplete="off" required>
+                </div>
+                <div class="form-group" id="wipe-repeat">
+                    <label for="wipe-password2">Repita a senha:</label>
+                    <input type="password" id="wipe-password2" autocomplete="off">
+                </div>
+                <p id="wipe-error" class="backup-error" role="alert"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="wipe-cancel">Cancelar</button>
+                    <button type="submit" class="btn-submit" id="wipe-submit"></button>
                 </div>
             </form>
         </div>

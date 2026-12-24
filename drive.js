@@ -241,8 +241,8 @@ function checkDrive() {
 }
 
 function sendToDrive() {
-  if (!checkPasswordFields()) return Promise.resolve();
-  return runDriveAction('Enviando...', async () => {
+  // a escolha da senha vem antes; o toque nela é que abre a janela do Google
+  askProtection(password => runDriveAction('Enviando...', async () => {
     const current = await findCurrentFile();
     const { cloudChanged, hasData } = compareWithCloud();
     if (current && (cloudChanged || !hasData)) {
@@ -251,15 +251,13 @@ function sendToDrive() {
         : 'Este aparelho está SEM clientes e vendas, mas o Drive tem um backup.';
       if (!confirm(`${warning}\n\nEnviar mesmo assim? A versão do Drive ficará guardada no histórico.`)) return;
     }
-    const prepared = await prepareBackup();
-    if (!prepared) return;
+    const prepared = await prepareBackup(password);
     if (current) await keepHistory(current);
     driveCloud = await uploadCurrent(prepared.text, current && current.id);
     saveDriveMeta(driveCloud.md5Checksum, prepared.backup);
     markBackupDone(prepared.backup);
-    clearPasswordFields();
     await trimHistory().catch(() => {}); // a limpeza falhar não invalida o envio
-  });
+  }));
 }
 
 function fetchFromDrive() {

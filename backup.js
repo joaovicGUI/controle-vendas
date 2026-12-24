@@ -5,7 +5,7 @@
 const BACKUP_APP = 'cl-moda-fashion';
 const BACKUP_VERSION = 1;
 const BACKUP_MAX_BYTES = 10 * 1024 * 1024;     // o arquivo criptografado fica ~1/3 maior
-const BACKUP_PASSWORD_PREF = 'backupUsePassword';
+const WIPE_KEY = 'wipePassword';                // { salt, hash }: trava contra apagar sem querer
 const MIN_PASSWORD = 8;
 const KDF_ITERATIONS = 600000;                  // PBKDF2-SHA256: torna caro tentar adivinhar a senha
 const BACKUP_META_KEY = 'backupMeta';          // { lastBackupAt, lastHash }
@@ -137,36 +137,117 @@ function backupFile({ text, exportedAt }, extension, type) {
   return new File([text], `backup-cl-moda-${stamp}.${extension}`, { type });
 }
 
-// Confere os campos de senha; mostra o erro e retorna false se não servirem
-function checkPasswordFields() {
-  const errorBox = document.getElementById('backup-export-error');
-  const password = document.getElementById('backup-password').value;
-  let message = '';
-  if (document.getElementById('backup-encrypt').checked) {
-    if (password.length < MIN_PASSWORD) {
-      message = `Digite uma senha com pelo menos ${MIN_PASSWORD} caracteres, ou desmarque a proteção.`;
-    } else if (password !== document.getElementById('backup-password2').value) {
-      message = 'As duas senhas não são iguais.';
-    }
-  }
-  errorBox.textContent = message;
-  if (message) errorBox.scrollIntoView({ block: 'center' });
-  return !message;
-}
-
-// Monta o backup (com ou sem senha). Retorna null se a senha digitada não servir.
-async function prepareBackup() {
-  if (!checkPasswordFields()) return null;
-  const useEncryption = document.getElementById('backup-encrypt').checked;
-  const password = document.getElementById('backup-password').value;
+// Monta o backup; com senha (texto) o conteúdo é criptografado, com null não é
+async function prepareBackup(password) {
   const backup = buildBackup();
-  const content = useEncryption ? await encryptBackup(backup, password) : backup;
-  return { backup, exportedAt: backup.exportedAt, text: JSON.stringify(content), encrypted: useEncryption };
+  const content = password ? await encryptBackup(backup, password) : backup;
+  return { backup, exportedAt: backup.exportedAt, text: JSON.stringify(content), encrypted: Boolean(password) };
 }
 
-// A senha nunca é guardada: os campos são limpos depois de cada backup
-function clearPasswordFields() {
-  ['backup-password', 'backup-password2'].forEach((id) => { document.getElementById(id).value = ''; });
+// ----- Janela "Proteger com senha?" -----
+let onProtectChoice = null;
+
+// onChoose é chamado direto do toque (a janela do Google e o compartilhamento exigem isso)
+function askProtection(onChoose) {
+  onProtectChoice = onChoose;
+  document.getElementById('protect-form').reset();
+  showProtectPanel(false);
+  document.getElementById('protect-yes').hidden = !canEncrypt();
+  document.getElementById('protect-modal').style.display = 'flex';
+}
+
+function showProtectPanel(withPassword) {
+  document.getElementById('protect-choice').hidden = withPassword;
+  document.getElementById('protect-form').hidden = !withPassword;
+  document.getElementById('protect-error').textContent = '';
+  ['protect-password', 'protect-password2'].forEach((id) => { document.getElementById(id).type = 'password'; });
+  if (withPassword) document.getElementById('protect-password').focus();
+}
+
+// A senha nunca é guardada: os campos são limpos ao fechar
+function closeProtectModal() {
+  onProtectChoice = null;
+  document.getElementById('protect-form').reset();
+  document.getElementById('protect-modal').style.display = 'none';
+}
+
+function chooseProtection(password) {
+  const choose = onProtectChoice;
+  closeProtectModal();
+  if (choose) choose(password);
+}
+
+function handleProtectSubmit(e) {
+  e.preventDefault();
+  const password = document.getElementById('protect-password').value;
+  const errorBox = document.getElementById('protect-error');
+  if (password.length < MIN_PASSWORD) {
+    errorBox.textContent = `A senha precisa de pelo menos ${MIN_PASSWORD} caracteres.`;
+  } else if (password !== document.getElementById('protect-password2').value) {
+    errorBox.textContent = 'As duas senhas não são iguais.';
+  } else {
+    chooseProtection(password);
+  }
+}
+
+// ----- Senha de exclusão -----
+async function hashWipePassword(password, salt) {
+  const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 200000 }, material, 256);
+  return toBase64(new Uint8Array(bits));
+}
+
+function openWipeModal() {
+  // Sem criptografia (endereço sem https), pede para digitar APAGAR
+  if (!canEncrypt()) {
+    if (prompt('Para apagar tudo, digite APAGAR') === 'APAGAR') clearAllData();
+    return;
+  }
+  const creating = !readJSON(WIPE_KEY);
+  document.getElementById('wipe-form').reset();
+  document.getElementById('wipe-error').textContent = '';
+  document.getElementById('wipe-title').textContent = creating ? 'Criar senha de exclusão' : 'Apagar todos os dados';
+  document.getElementById('wipe-info').textContent = creating
+    ? 'Antes do primeiro uso, crie uma senha. Nada será apagado agora.'
+    : 'Digite a senha de exclusão para continuar.';
+  document.getElementById('wipe-repeat').hidden = !creating;
+  document.getElementById('wipe-submit').textContent = creating ? 'Criar senha' : 'Continuar';
+  document.getElementById('wipe-modal').style.display = 'flex';
+  document.getElementById('wipe-password').focus();
+}
+
+function closeWipeModal() {
+  document.getElementById('wipe-form').reset();
+  document.getElementById('wipe-modal').style.display = 'none';
+}
+
+async function handleWipeSubmit(e) {
+  e.preventDefault();
+  const button = document.getElementById('wipe-submit');
+  if (button.disabled) return;
+  const password = document.getElementById('wipe-password').value;
+  const errorBox = document.getElementById('wipe-error');
+  const stored = readJSON(WIPE_KEY);
+  button.disabled = true;
+  try {
+    if (!stored) {
+      if (password.length < 4) { errorBox.textContent = 'Use pelo menos 4 caracteres.'; return; }
+      if (password !== document.getElementById('wipe-password2').value) { errorBox.textContent = 'As duas senhas não são iguais.'; return; }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      localStorage.setItem(WIPE_KEY, JSON.stringify({ salt: toBase64(salt), hash: await hashWipePassword(password, salt) }));
+      closeWipeModal();
+      alert('Senha criada. Nada foi apagado. Para apagar, toque no botão de novo e digite a senha.');
+      return;
+    }
+    if (await hashWipePassword(password, fromBase64(stored.salt)) !== stored.hash) {
+      errorBox.textContent = 'Senha incorreta.';
+      return;
+    }
+    closeWipeModal();
+    clearAllData(); // ainda pede a confirmação final
+  } finally {
+    button.disabled = false;
+  }
 }
 
 function setExportBusy(busy) {
@@ -194,43 +275,43 @@ async function updateProtectionInfo() {
     : 'O navegador não garante que os dados serão mantidos neste aparelho. Faça backup com frequência.';
 }
 
-async function downloadBackup() {
-  setExportBusy(true);
-  try {
-    const prepared = await prepareBackup();
-    if (!prepared) return;
-    const file = backupFile(prepared, 'json', 'application/json');
-    const url = URL.createObjectURL(file);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = file.name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    markBackupDone(prepared.backup);
-    clearPasswordFields();
-    requestStorageProtection();
-    alert(`Arquivo de backup gerado${prepared.encrypted ? ' e protegido com senha' : ' SEM senha'}. Confira se ele foi salvo e guarde uma cópia fora deste aparelho.`);
-  } catch (error) {
-    alert(`Não foi possível gerar o backup. ${error.message}`);
-  } finally {
-    setExportBusy(false);
-  }
+function downloadBackup() {
+  askProtection(async (password) => {
+    setExportBusy(true);
+    try {
+      const prepared = await prepareBackup(password);
+      const file = backupFile(prepared, 'json', 'application/json');
+      const url = URL.createObjectURL(file);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.name;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      markBackupDone(prepared.backup);
+      requestStorageProtection();
+      alert(`Arquivo de backup gerado${prepared.encrypted ? ' e protegido com senha' : ' SEM senha'}. Confira se ele foi salvo e guarde uma cópia fora deste aparelho.`);
+    } catch (error) {
+      alert(`Não foi possível gerar o backup. ${error.message}`);
+    } finally {
+      setExportBusy(false);
+    }
+  });
 }
 
-async function shareBackup() {
-  setExportBusy(true);
-  try {
-    const prepared = await prepareBackup();
-    if (!prepared) return;
-    await navigator.share({ files: [backupFile(prepared, 'txt', 'text/plain')] });
-    markBackupDone(prepared.backup);
-    clearPasswordFields();
-    requestStorageProtection();
-  } catch (error) {
-    if (error.name !== 'AbortError') alert('Não foi possível compartilhar. Use "Baixar arquivo".');
-  } finally {
-    setExportBusy(false);
-  }
+function shareBackup() {
+  askProtection(async (password) => {
+    setExportBusy(true);
+    try {
+      const prepared = await prepareBackup(password);
+      await navigator.share({ files: [backupFile(prepared, 'txt', 'text/plain')] });
+      markBackupDone(prepared.backup);
+      requestStorageProtection();
+    } catch (error) {
+      if (error.name !== 'AbortError') alert('Não foi possível compartilhar. Use "Baixar arquivo".');
+    } finally {
+      setExportBusy(false);
+    }
+  });
 }
 
 // ----- Restaurar -----
@@ -399,22 +480,24 @@ document.addEventListener('DOMContentLoaded', () => {
   share.hidden = !canShare;
   if (canShare) download.className = 'btn-cancel';
 
-  const encrypt = document.getElementById('backup-encrypt');
-  const fields = document.getElementById('backup-password-fields');
-  // Ligada por recomendação na primeira vez; depois vale a última escolha
-  encrypt.checked = canEncrypt() && localStorage.getItem(BACKUP_PASSWORD_PREF) !== 'no';
-  encrypt.disabled = !canEncrypt();
-  fields.hidden = !encrypt.checked;
-  encrypt.addEventListener('change', () => {
-    fields.hidden = !encrypt.checked;
-    localStorage.setItem(BACKUP_PASSWORD_PREF, encrypt.checked ? 'yes' : 'no');
-    document.getElementById('backup-export-error').textContent = '';
-    if (!encrypt.checked) clearPasswordFields();
-  });
-  document.getElementById('backup-show-password').addEventListener('change', (e) => {
+  document.getElementById('protect-yes').addEventListener('click', () => showProtectPanel(true));
+  document.getElementById('protect-no').addEventListener('click', () => chooseProtection(null));
+  document.getElementById('protect-back').addEventListener('click', () => showProtectPanel(false));
+  document.getElementById('protect-cancel').addEventListener('click', closeProtectModal);
+  document.getElementById('protect-form').addEventListener('submit', handleProtectSubmit);
+  document.getElementById('protect-show').addEventListener('change', (e) => {
     const type = e.target.checked ? 'text' : 'password';
-    document.getElementById('backup-password').type = type;
-    document.getElementById('backup-password2').type = type;
+    document.getElementById('protect-password').type = type;
+    document.getElementById('protect-password2').type = type;
+  });
+  document.getElementById('wipe-form').addEventListener('submit', handleWipeSubmit);
+  document.getElementById('wipe-cancel').addEventListener('click', closeWipeModal);
+  ['protect-modal', 'wipe-modal'].forEach((id) => {
+    document.getElementById(id).addEventListener('click', (e) => {
+      if (e.target.id !== id) return;
+      closeProtectModal();
+      closeWipeModal();
+    });
   });
   document.getElementById('password-form').addEventListener('submit', handlePasswordSubmit);
   document.getElementById('password-cancel').addEventListener('click', closePasswordModal);
@@ -433,7 +516,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.target.id === 'restore-modal') closeRestoreModal();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { closeRestoreModal(); closePasswordModal(); }
+    if (e.key === 'Escape') { closeRestoreModal(); closePasswordModal(); closeProtectModal(); closeWipeModal(); }
   });
   document.addEventListener('data-changed', updateBackupStatus);
 
