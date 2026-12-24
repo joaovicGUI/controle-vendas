@@ -220,9 +220,9 @@ function renderClients() {
     const whatsappLabel = stats.totalPending > 0 ? 'Cobrar' : 'WhatsApp';
     const purchaseText = stats.purchaseCount === 1 ? '1 compra' : `${stats.purchaseCount} compras`;
     div.innerHTML = `
-      <div class="client-avatar" aria-hidden="true">${escapeHtml(getInitials(client.name))}</div>
+      <button type="button" class="client-avatar" data-action="client-history" data-id="${escapeHtml(client.id)}" aria-label="Ver histórico de compras de ${escapeHtml(client.name)}" title="Ver histórico">${escapeHtml(getInitials(client.name))}</button>
       <div class="client-info">
-        <strong>${escapeHtml(client.name)}</strong>
+        <strong class="client-name" data-action="client-history" data-id="${escapeHtml(client.id)}">${escapeHtml(client.name)}</strong>
         <span class="client-phone">${escapeHtml(client.phone) || '(sem telefone)'}</span>
         <div class="client-stats">
           <span class="client-money">
@@ -558,7 +558,111 @@ function setFilter(filter) {
 }
 
 // ===== EVENTOS DAS LISTAS (delegação: um único listener por lista) =====
+// ===== Histórico de compras do cliente =====
+let historyClientId = null;
+
+function buildHistoryItem(sale) {
+  const remaining = round2(sale.amount - sale.amountPaid);
+  const status = remaining <= 0 ? ['paid', 'Pago'] : sale.amountPaid > 0 ? ['partial', 'Parcial'] : ['pending', 'Pendente'];
+  const payments = sale.payments.length === 0 ? '' : `
+    <details class="history-payments">
+      <summary>Pagamentos (${sale.payments.length})</summary>
+      <ul>${sale.payments.map(p => `
+        <li>
+          <span>${p.date ? formatDateOnly(p.date) : 'Sem data'}</span>
+          <span>${escapeHtml(PAYMENT_METHODS[p.method] || PAYMENT_METHODS.unknown)}</span>
+          <strong>${formatBRL(p.amount)}</strong>
+        </li>`).join('')}
+      </ul>
+    </details>`;
+
+  return `
+    <li class="history-item${sale.preorder ? ' is-preorder' : ''}">
+      <div class="history-line">
+        <span class="history-date">${formatDate(sale.date)} <span>#${escapeHtml(sale.number)}</span></span>
+        ${sale.preorder ? '<span class="badge-preorder">Pré-venda</span>' : ''}
+      </div>
+      <div class="history-product">${escapeHtml(sale.product || 'Produto não informado')}</div>
+      <div class="history-line">
+        <strong class="history-amount">${formatBRL(sale.amount)}</strong>
+        <span class="sale-status ${status[0]}">${status[1]}</span>
+      </div>
+      ${remaining > 0 && sale.amountPaid > 0 ? `<div class="history-remaining">Falta ${formatBRL(remaining)}</div>` : ''}
+      ${payments}
+    </li>`;
+}
+
+// Lista agrupada por mês, da compra mais recente para a mais antiga
+function buildHistoryList(sales) {
+  if (sales.length === 0) return '<p class="report-empty">Nenhuma compra registrada ainda.</p>';
+
+  const newestFirst = (x, y) =>
+    (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0) || sales.indexOf(y) - sales.indexOf(x);
+  const groups = new Map();
+  [...sales].sort(newestFirst).forEach((sale) => {
+    const month = new Date(sale.date).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+    if (!groups.has(month)) groups.set(month, []);
+    groups.get(month).push(sale);
+  });
+
+  return [...groups].map(([month, items]) => `
+    <h4 class="history-month">${escapeHtml(month.charAt(0).toUpperCase() + month.slice(1))}</h4>
+    <ul class="history-list">${items.map(buildHistoryItem).join('')}</ul>`).join('');
+}
+
+function openClientHistory(clientId) {
+  const { clients, sales } = loadData();
+  const client = clients.find(c => c.id === clientId);
+  if (!client) return;
+  historyClientId = clientId;
+
+  const stats = getClientStats(clientId, sales);
+  const url = buildWhatsappUrl(client, stats.totalPending);
+
+  document.getElementById('history-title').textContent = client.name;
+  document.getElementById('history-avatar').textContent = getInitials(client.name);
+  document.getElementById('history-phone').textContent = client.phone || '(sem telefone)';
+  document.getElementById('history-summary').innerHTML = `
+    <div><span>Comprado</span><strong>${formatBRL(stats.totalValue)}</strong></div>
+    <div><span>Pago</span><strong class="money-paid">${formatBRL(stats.totalPaid)}</strong></div>
+    <div><span>A receber</span><strong class="${stats.totalPending > 0 ? 'money-pending' : ''}">${formatBRL(stats.totalPending)}</strong></div>`;
+
+  const whatsapp = document.getElementById('history-whatsapp');
+  whatsapp.hidden = !url;
+  if (url) {
+    whatsapp.href = url;
+    whatsapp.innerHTML = `${ICON_WHATSAPP} ${stats.totalPending > 0 ? 'Cobrar' : 'WhatsApp'}`;
+  }
+
+  document.getElementById('history-body').innerHTML =
+    buildHistoryList(sales.filter(s => s.clientId === clientId));
+  document.getElementById('history-modal').style.display = 'flex';
+  document.querySelector('#history-modal .modal-content').scrollTop = 0;
+  document.getElementById('history-close').focus();
+}
+
+function closeClientHistory() {
+  const modal = document.getElementById('history-modal');
+  if (modal.style.display !== 'flex') return;
+  modal.style.display = 'none';
+  // devolve o foco ao avatar que abriu a janela
+  const avatar = [...document.querySelectorAll('.client-avatar[data-id]')].find(el => el.dataset.id === historyClientId);
+  if (avatar) avatar.focus();
+}
+
+function newSaleFromHistory() {
+  const clientId = historyClientId;
+  closeClientHistory();
+  openSaleModal();
+  document.getElementById('client-select').value = clientId;
+}
+
 function handleClientsListClick(e) {
+  const history = e.target.closest('[data-action="client-history"]');
+  if (history) {
+    openClientHistory(history.dataset.id);
+    return;
+  }
   const btn = e.target.closest('button[data-action="edit-client"]');
   if (btn) openClientModal(btn.dataset.id);
 }
@@ -1001,6 +1105,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Listas (delegação de eventos)
   document.getElementById('clients-list').addEventListener('click', handleClientsListClick);
+  document.getElementById('history-close').addEventListener('click', closeClientHistory);
+  document.getElementById('history-new-sale').addEventListener('click', newSaleFromHistory);
+  document.getElementById('history-modal').addEventListener('click', (e) => {
+    if (e.target.id === 'history-modal') closeClientHistory();
+  });
   document.getElementById('sales-list').addEventListener('click', handleSalesListClick);
   document.getElementById('sales-list').addEventListener('toggle', handlePaymentsToggle, true);
   
@@ -1048,6 +1157,7 @@ document.addEventListener('DOMContentLoaded', () => {
       closeClientModal();
       closeSaleModal();
       closePaymentModal();
+      closeClientHistory();
     }
   });
 });

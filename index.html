@@ -190,6 +190,26 @@
         </div>
     </div>
 
+    <!-- Histórico de compras do cliente -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content history-content" role="dialog" aria-modal="true" aria-labelledby="history-title">
+            <div class="history-header">
+                <span class="client-avatar" id="history-avatar" aria-hidden="true"></span>
+                <div class="history-identity">
+                    <h3 id="history-title"></h3>
+                    <span id="history-phone" class="client-phone"></span>
+                </div>
+                <button type="button" id="history-close" class="history-close" aria-label="Fechar histórico">&times;</button>
+            </div>
+            <div id="history-summary" class="history-summary"></div>
+            <div class="history-actions">
+                <button type="button" id="history-new-sale" class="btn-submit">+ Nova venda</button>
+                <a id="history-whatsapp" class="whatsapp-btn" target="_blank" rel="noopener noreferrer" hidden></a>
+            </div>
+            <div id="history-body"></div>
+        </div>
+    </div>
+
     <!-- Modal para Venda (Nova/Editar) -->
     <div id="sale-modal" class="modal">
         <div class="modal-content">

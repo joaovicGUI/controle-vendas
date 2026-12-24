@@ -1094,6 +1094,148 @@ button {
     margin-left: auto;
 }
 
+/* ===== Histórico do cliente ===== */
+button.client-avatar {
+    padding: 0;
+    cursor: pointer;
+    box-shadow: 0 0 0 2px white, 0 0 0 4px var(--orange); /* anel: indica que dá para tocar */
+}
+
+.client-name { cursor: pointer; }
+
+.history-content { max-width: 480px; }
+
+.history-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.history-identity {
+    flex: 1;
+    min-width: 0;
+}
+
+.history-identity h3 {
+    margin: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.history-close {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--navy);
+    font-size: 28px;
+}
+
+.history-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 16px 0 12px;
+}
+
+.history-summary div {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 10px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.history-summary strong {
+    font-size: 15px;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-summary .money-paid { color: var(--green); }
+.history-summary .money-pending { color: var(--orange-ink); }
+
+.history-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.history-actions > * { flex: 1; }
+
+.history-actions .whatsapp-btn { font-size: 14px; }
+
+.history-month {
+    margin: 20px 0 8px;
+    font-family: var(--font-display);
+    color: var(--navy);
+}
+
+.history-list { list-style: none; }
+
+.history-item {
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+
+.history-item.is-preorder {
+    background: var(--berry-tint);
+    border-color: var(--berry);
+}
+
+.history-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.history-date,
+.history-remaining {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.history-date span { margin-left: 8px; }
+
+.history-product {
+    margin: 2px 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.history-amount {
+    font-size: 18px;
+    color: var(--navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.history-payments {
+    margin-top: 4px;
+    font-size: 13px;
+}
+
+.history-payments summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--blue);
+}
+
+.history-payments ul { list-style: none; }
+
+.history-payments li {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 3px 0;
+}
+
 /* ===== Modais ===== */
 .modal {
     display: none;
