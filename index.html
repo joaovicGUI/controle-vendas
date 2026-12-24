@@ -56,6 +56,9 @@
             <li><a href="#relatorios" data-nav="relatorios">
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20V10M10 20V4M16 20v-7M2 20h20"/></svg>
                 Relatórios</a></li>
+            <li><a href="#backup" data-nav="backup">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 8.5a4.8 4.8 0 0 1-.5 9.5"/><path d="M12 20v-8M8.5 15L12 11.5l3.5 3.5"/></svg>
+                Backup</a></li>
             <li id="install-item" hidden>
                 <button type="button" id="install-btn" class="menu-link">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg>
@@ -121,6 +124,33 @@
                 <p>Apaga todos os clientes e vendas deste aparelho. Não dá para desfazer.</p>
                 <button id="clear-data-btn" class="btn-clear">🗑️ Limpar Todos os Dados</button>
             </div>
+        </section>
+
+        <section id="backup-section" data-view="backup" hidden>
+            <h2>Backup</h2>
+            <div id="backup-status" class="backup-status" role="status">
+                <strong id="backup-status-title"></strong>
+                <span id="backup-status-detail"></span>
+            </div>
+
+            <h3 class="report-subtitle">Salvar uma cópia</h3>
+            <p class="report-note">O arquivo tem nomes e telefones dos clientes e ainda não tem senha. Guarde fora deste aparelho (no Google Drive, por exemplo) e não envie a outras pessoas.</p>
+            <div class="backup-actions">
+                <button type="button" id="backup-share-btn" class="btn-submit" hidden>Compartilhar backup</button>
+                <button type="button" id="backup-download-btn" class="btn-submit">Baixar arquivo</button>
+            </div>
+
+            <h3 class="report-subtitle">Restaurar</h3>
+            <p class="report-note">Troca os dados deste aparelho pelos do arquivo. Antes, o app guarda uma cópia do que está aqui.</p>
+            <div class="backup-actions">
+                <button type="button" id="backup-import-btn" class="btn-cancel">Escolher arquivo de backup</button>
+                <input type="file" id="backup-file" accept=".json,.txt,application/json,text/plain" hidden>
+            </div>
+            <div id="safety-copy" class="safety-copy" hidden>
+                <p id="safety-copy-info"></p>
+                <button type="button" id="safety-restore-btn" class="btn-cancel">Voltar para essa cópia</button>
+            </div>
+            <p id="backup-protection" class="report-note"></p>
         </section>
     </main>
 
@@ -211,6 +241,19 @@
         </div>
     </div>
 
+    <!-- Confirmação antes de restaurar um backup -->
+    <div id="restore-modal" class="modal">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="restore-title">
+            <h3 id="restore-title"></h3>
+            <p id="restore-info" class="restore-info"></p>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" id="restore-cancel">Cancelar</button>
+                <button type="button" class="btn-submit" id="restore-confirm">Substituir dados</button>
+            </div>
+        </div>
+    </div>
+
     <script src="app.js"></script>
+    <script src="backup.js"></script>
 </body>
 </html>

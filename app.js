@@ -164,6 +164,7 @@ function loadData() {
 function saveData(clients, sales) {
   localStorage.setItem('clients', JSON.stringify(clients));
   localStorage.setItem('sales', JSON.stringify(sales));
+  document.dispatchEvent(new Event('data-changed')); // atualiza o status do backup (backup.js)
 }
 
 // Estatísticas só consideram vendas confirmadas; pré-vendas aparecem como "Reservas"
@@ -896,6 +897,10 @@ function clearAllData() {
   if (confirm('Tem certeza que deseja limpar todos os dados?\n\nIsso removerá todos os clientes e vendas. Esta ação não pode ser desfeita.')) {
     localStorage.removeItem('clients');
     localStorage.removeItem('sales');
+    // "Limpar tudo" também apaga a cópia de segurança e o registro de backup deste aparelho
+    localStorage.removeItem('backupSafetyCopy');
+    localStorage.removeItem('backupMeta');
+    document.dispatchEvent(new Event('data-changed'));
     openPaymentDetails.clear();
     renderAll();
     alert('Todos os dados foram limpos com sucesso!');
@@ -912,7 +917,7 @@ function deleteSale(index) {
 // ===== NAVEGAÇÃO =====
 // Cada aba é uma <section data-view="..."> e o endereço (#vendas, #clientes, #relatorios)
 // define qual está visível. Assim o botão "voltar" do navegador e o F5 funcionam como esperado.
-const VIEWS = ['vendas', 'clientes', 'relatorios'];
+const VIEWS = ['vendas', 'clientes', 'relatorios', 'backup'];
 const DEFAULT_VIEW = 'vendas';
 
 function getViewFromHash() {

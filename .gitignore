@@ -24,3 +24,7 @@ Thumbs.db
 
 # Pastas de anotacoes/planejamento
 anotacoes/
+
+# Arquivos de backup têm dados de clientes: nunca enviar ao repositório
+backup-*.json
+backup-*.txt

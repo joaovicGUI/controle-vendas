@@ -1,13 +1,14 @@
 // Service worker: faz o app abrir e funcionar sem internet.
 // Quando mudar fontes ou ícones (arquivos servidos direto do cache), aumente o número da versão abaixo.
 // Quando CRIAR arquivos novos que o app precisa offline, inclua-os na lista APP_FILES.
-const CACHE = 'cl-moda-v1';
+const CACHE = 'cl-moda-v2';
 
 const APP_FILES = [
   './',
   'index.html',
   'style.css',
   'app.js',
+  'backup.js',
   'manifest.webmanifest',
   'logo-mark.svg',
   'favicon.svg',
