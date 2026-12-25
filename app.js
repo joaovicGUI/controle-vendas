@@ -311,7 +311,10 @@ function renderSales() {
       currentMonth = month;
       const heading = document.createElement('h3');
       heading.className = 'month-heading';
-      heading.textContent = month;
+      const tag = document.createElement('span');
+      tag.className = 'month-tag';
+      tag.textContent = month;
+      heading.appendChild(tag);
       salesList.appendChild(heading);
     }
 
