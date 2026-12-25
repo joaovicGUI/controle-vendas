@@ -289,6 +289,26 @@ function buildPaymentsHtml(sale) {
     </details>`;
 }
 
+// Título do mês: nome e ano à esquerda, resumo do que está na lista à direita
+function buildMonthHeading(month, monthSales) {
+  const [name, year] = month.split(' de ');
+  // Reservas não são venda confirmada: só entram no total se o mês tiver apenas reservas
+  const confirmed = monthSales.filter(s => !s.preorder);
+  const counted = confirmed.length ? confirmed : monthSales;
+  const total = counted.reduce((sum, s) => round2(sum + s.amount), 0);
+  const noun = confirmed.length ? 'venda' : 'reserva';
+
+  const heading = document.createElement('h3');
+  heading.className = 'month-heading';
+  heading.innerHTML = `
+    <span class="month-name">${escapeHtml(name)}</span>
+    <span class="month-summary">
+      <strong>${formatBRL(total)}</strong>
+      <span>${counted.length} ${noun}${counted.length > 1 ? 's' : ''} em ${escapeHtml(year)}</span>
+    </span>`;
+  return heading;
+}
+
 function renderSales() {
   const { sales, clients } = loadData();
   const salesList = document.getElementById('sales-list');
@@ -303,19 +323,14 @@ function renderSales() {
   const newestFirst = (x, y) =>
     (Date.parse(y.date) || 0) - (Date.parse(x.date) || 0) || sales.indexOf(y) - sales.indexOf(x);
 
+  const visible = [...filterSales(sales)].sort(newestFirst);
   let currentMonth = '';
-  [...filterSales(sales)].sort(newestFirst).forEach((sale) => {
+  visible.forEach((sale) => {
     // A lista já vem ordenada: um título sempre que o mês muda
     const month = formatMonth(sale.date);
     if (month !== currentMonth) {
       currentMonth = month;
-      const heading = document.createElement('h3');
-      heading.className = 'month-heading';
-      const tag = document.createElement('span');
-      tag.className = 'month-tag';
-      tag.textContent = month;
-      heading.appendChild(tag);
-      salesList.appendChild(heading);
+      salesList.appendChild(buildMonthHeading(month, visible.filter(s => formatMonth(s.date) === month)));
     }
 
     const originalIndex = sales.findIndex(s => s.id === sale.id);

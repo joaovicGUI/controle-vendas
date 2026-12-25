@@ -61,11 +61,18 @@ h2 {
     font-weight: 700;
     font-size: 28px;
     line-height: 1.2;
-    border-bottom: 1px solid var(--line);
-    padding-bottom: 12px;
-    margin-top: 5px;
-    margin-bottom: 16px;
+    margin: 0 0 16px;
     color: var(--navy);
+}
+
+/* Traço laranja curto: a assinatura de cada página */
+h2::after {
+    content: '';
+    display: block;
+    width: 36px;
+    height: 3px;
+    margin-top: 6px;
+    background: var(--orange);
 }
 
 h3 {
@@ -733,59 +740,49 @@ button {
     color: var(--red);
 }
 
-/* Separação por mês na lista de vendas */
-/* Etiqueta de roupa com o mês + pesponto terminando em uma agulha */
+/* Separação por mês: nome manuscrito, resumo à direita e uma linha fina.
+   Fica preso no topo enquanto as vendas daquele mês passam. */
 .month-heading {
+    position: sticky;
+    top: 64px; /* altura do cabeçalho do app */
+    z-index: 5;
     display: flex;
-    align-items: center;
-    margin: 34px 0 14px;
-    font-size: 16px;
-}
-
-.month-tag {
-    position: relative;
-    flex: none;
-    padding: 6px 16px 6px 34px;
-    background: var(--blue);
-    color: white;
-    border-radius: 0 6px 6px 0;
-    clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
-}
-
-/* furinho da etiqueta */
-.month-tag::before {
-    content: '';
-    position: absolute;
-    left: 13px;
-    top: 50%;
-    width: 7px;
-    height: 7px;
-    margin-top: -3.5px;
-    border-radius: 50%;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 28px 0 12px;
+    padding: 8px 0 6px;
     background: var(--cream);
-}
-
-/* costura interna */
-.month-tag::after {
-    content: '';
-    position: absolute;
-    inset: 3px 4px 3px 26px;
-    border: 1px dashed rgba(255, 233, 216, 0.75);
-    border-radius: 3px;
-}
-
-/* linha alinhavada e agulha (apenas enfeite) */
-.month-heading::after {
-    content: '';
-    flex: 1;
-    height: 16px;
-    background:
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 16'%3E%3Cpath d='M0 8H10' stroke='%23FF914C' stroke-width='2'/%3E%3Cpath d='M5 8C5 5 9 5 15 6.4L39 8 15 9.6C9 11 5 11 5 8Z' fill='%2306214F'/%3E%3Cellipse cx='10' cy='8' rx='2.8' ry='1' fill='%23FFF8F2'/%3E%3Cpath d='M9 8H11' stroke='%23FF914C' stroke-width='1.4'/%3E%3C/svg%3E") right center / 40px 16px no-repeat,
-        repeating-linear-gradient(90deg, var(--orange) 0 9px, transparent 9px 15px) left center / calc(100% - 40px) 2px no-repeat;
+    border-bottom: 1px solid #E5C9B0;
+    line-height: 1.2;
 }
 
 .month-heading:first-child {
     margin-top: 0;
+}
+
+.month-name {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.month-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.month-summary strong {
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--blue);
 }
 
 /* Filtros */
